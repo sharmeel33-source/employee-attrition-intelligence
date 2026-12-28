@@ -107,6 +107,7 @@ def test_two_visitors_keep_their_own_file_and_threshold():
     second.session_state["uploaded_frame"] = full.iloc[200:523]
     for app in (first, second):
         app.run()
+        app.switch_page("views/overview.py").run()
     first.toggle[0].set_value(True).run()
     second.run()
     rows = lambda app: next(m for m in app.metric if m.label == "Employee records").value
@@ -114,3 +115,43 @@ def test_two_visitors_keep_their_own_file_and_threshold():
     assert first.toggle[0].value and not second.toggle[0].value
     assert any("threshold 0.41" in c.value for c in second.caption)
     assert any("threshold 0.15" in c.value for c in first.caption)
+
+
+def test_the_first_page_is_the_real_model_and_is_labelled_real():
+    app = AppTest.from_file(APP, default_timeout=600)
+    app.run()
+    assert_clean(app)
+    shown = " ".join(str(e.proto) for e in app.get("html"))
+    assert "REAL data" in shown and "Real data." in shown and "Fictional example." not in shown
+    assert any("may be unusual" in w.value for w in app.warning)
+
+
+def test_the_ibm_pages_are_labelled_fictional():
+    shown = " ".join(str(e.proto) for e in open_page("prediction").get("html"))
+    assert "Fictional example." in shown and "Real data." not in shown
+
+
+@pytest.mark.parametrize("field", ["agency", "occupation", "age", "service", "location"])
+def test_quit_rates_can_be_compared_by_every_field(field):
+    app = open_page("quit_rates")
+    app.radio(key="quit_by").set_value(field).run()
+    assert_clean(app)
+
+
+def test_looking_up_a_group_hides_small_ones():
+    app = open_page("quit_rates")
+    app.multiselect(key="quit_break").set_value(["agency", "occupation", "location"]).run()
+    assert_clean(app)
+    table = app.dataframe[0].value
+    assert len(table) and (table["Employees"] >= 100).all()
+    assert any("hidden" in c.value for c in app.caption)
+    app.multiselect(key="quit_break").set_value([]).run()
+    assert_clean(app)
+    assert any("at least one field" in i.value for i in app.info)
+
+
+def test_rate_check_states_whether_the_baseline_is_beaten():
+    app = open_page("quit_check")
+    assert_clean(app)
+    shown = " ".join(str(e.proto) for e in app.get("html"))
+    assert "beat" in shown and "baseline" in shown

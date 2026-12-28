@@ -6,3 +6,4 @@ models/
 reports/
 .streamlit/secrets.toml
 *.log
+data/opm/raw/

@@ -39,6 +39,15 @@ h2, h3 {letter-spacing:-.005em; margin-top:1.6rem;}
 .brand {font-size:1.35rem; color:#fbeee8; margin:0 1.2rem 0 0; white-space:nowrap;}
 .brand span {color:#ffa96b;}
 .st-key-nav {align-items:center; gap:.3rem !important; flex-wrap:wrap; padding-bottom:.4rem;}
+[class*="st-key-navgroup_"] {align-items:center; gap:.2rem !important; flex-wrap:wrap; width:auto !important;
+  flex:0 1 auto !important;}
+.tag {font-size:.68rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+  color:#ffc49a; border:1px solid #8a6295; border-radius:999px; padding:.15rem .6rem;
+  white-space:nowrap;}
+.st-key-nav > div:has(> .st-key-navgroup_1) {flex:1 1 100% !important; width:100% !important;}
+[data-tag], [data-tag] * {color:#2a1430 !important; fill:#2a1430 !important;}
+.notice.real {background:#2f4540; color:#d5f4e4;}
+.st-key-ratechart {overflow-x:auto;}
 .st-key-nav a {border-radius:999px; padding:.42rem .85rem; transition:background .2s;}
 .st-key-nav a:hover {background:#4a2a55;}
 .st-key-nav a p {font-weight:700; font-size:.92rem;}
@@ -74,6 +83,9 @@ h2, h3 {letter-spacing:-.005em; margin-top:1.6rem;}
   .st-key-nav a {padding:.35rem .7rem; background:#3d2147;}
   .st-key-nav a > span:first-child {display:none;}
   .st-key-nav {row-gap:.6rem !important;}
+  .st-key-nav > div:has(> [class*="st-key-navgroup_"]) {flex:1 1 100% !important; width:100% !important;}
+  [class*="st-key-navgroup_"] {width:100% !important; row-gap:.4rem !important;}
+  .tag {width:100%; border:0; padding:0;}
   .st-key-controls, .st-key-switch {padding:.9rem 1rem; border-radius:1.4rem;}
 }
 @media (prefers-reduced-motion:reduce) { * {transition:none !important; animation:none !important;} }
@@ -121,13 +133,18 @@ def rate_bar(frame: pd.DataFrame, column: str, title: str | None = None) -> go.F
     return figure
 
 
-def navigation_bar(pages: list, current) -> None:
+def navigation_bar(groups: list, current) -> None:
+    """`groups` is [(label, [(page, icon), ...]), ...]."""
     with st.container(key="nav", horizontal=True):
         st.html("<p class='brand'>Attrition <span>Intelligence</span></p>", width="content")
-        for index, (page, icon) in enumerate(pages):
-            on = page.url_path == current.url_path
-            with st.container(key="nav_on" if on else f"nav_{index}", width="content"):
-                st.page_link(page, label=page.title, icon=f":material/{icon}:")
+        for number, (label, pages) in enumerate(groups):
+            with st.container(key=f"navgroup_{number}", horizontal=True):
+                st.html(f"<span class='tag'>{label}</span>", width="content")
+                for index, (page, icon) in enumerate(pages):
+                    on = page.url_path == current.url_path
+                    key = "nav_on" if on else f"nav_{number}_{index}"
+                    with st.container(key=key, width="content"):
+                        st.page_link(page, label=page.title, icon=f":material/{icon}:")
 
 
 def header(title: str, finding: str, note: str = "") -> None:

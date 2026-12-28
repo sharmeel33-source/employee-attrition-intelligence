@@ -1,5 +1,27 @@
 # Data sources
 
+Two sources, kept in separate folders and code, never combined.
+
+## REAL: OPM Federal Workforce Data
+
+| Item | Detail |
+|---|---|
+| Publisher | U.S. Office of Personnel Management |
+| Datasets | EHRI Status (employment) and Dynamics (separations), https://data.opm.gov |
+| Retrieved | 2026-12-28, through the public API, https://data.opm.gov/api/v1/files |
+| Files | 9 month-end employment files, 51 monthly separation files; versions in `data/opm/meta.json` |
+| Field definitions | OPM's FWD Data Dictionary, read for the fields used |
+| Terms | A work of the United States government. No personal identifiers; OPM redacts some fields |
+| Stored here | Summed counts per period and group (`data/opm/`), no record about a person |
+
+Fields used: `agency_code`, `agency`, `occupational_group`, `age_bracket`,
+`length_of_service_years`, `duty_station_state`, `count`, and for separations
+`separation_category_code` (`SC` = quit), `drp_indicator`,
+`personnel_action_effective_date_yyyymm`. A monthly separation file holds the actions processed
+that month, including some effective earlier.
+
+## FICTIONAL: IBM HR Analytics
+
 **The dataset is fictional.** It is not operational data from any company.
 
 | Item | Detail |

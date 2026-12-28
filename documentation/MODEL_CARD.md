@@ -1,4 +1,55 @@
-# Model card
+# Model cards
+
+Two models on two datasets that are never mixed.
+
+# 1. REAL: federal voluntary quit rates
+
+**Purpose:** describe and predict how often groups of U.S. federal civilian employees resigned.
+Learning and demonstration. **Out of scope:** any judgement about a person, unit or manager;
+forecasting the effect of a policy; non-federal workforces.
+
+**Data:** OPM Federal Workforce Data, downloaded 2026-12-28. Month-end headcounts (June and
+December, June 2022 to June 2026) and separation records, July 2022 to September 2026.
+
+**Target:** resignations (code `SC`) without the deferred resignation flag, per employee, per
+half-year. The denominator is the average of the headcounts at the start and end. A record
+counts if filed up to 3 months after the period ends.
+
+**Groups:** agency (24 largest, rest together), occupational group (24 largest), age band,
+length of federal service, work location (25 largest, "Elsewhere", "Withheld by OPM"). Which
+names are kept was decided from the June 2022 headcount.
+
+**Inputs:** the five group labels, headcount at the start of the period, and the group's rate
+in the period before and in all earlier periods. Nothing from the predicted period.
+
+**Methods:** two baselines, Poisson regression, gradient-boosted trees with Poisson loss.
+The baseline and model with the lowest Poisson deviance over 2024-2025 were chosen before
+January-June 2026 was scored: the all-earlier-periods baseline and the trees.
+
+**Test result (1,478 agency x occupation x service groups of 100+):** trees miss by 0.483 quits
+per 100, baseline 0.527, difference -0.044 (95% range -0.109 to +0.005, resampling agencies).
+**Not clearly better.** Predicted 0.88 times the actual quits. Rank correlation 0.828 against
+0.812. The tenth of employees ranked highest held 30.4% of quits against 30.2%.
+Over 2024-2025: trees 0.553, baselines 0.615 and 0.631.
+
+**Uncertainty:** observed rates carry exact 95% Poisson intervals. Predictions carry an 80%
+range from counting noise plus the size of past misses; in the test period it held for 78% of
+groups. A first version of this range, based on ratios of past misses, held for 94% and did not
+narrow for large groups; it was replaced after the test coverage was seen. Point predictions and
+scores were not affected.
+
+**Limitations**
+- The period is unusual: hiring freeze, Deferred Resignation Program, reductions in force.
+  People who took the program are not quits here, but they changed who was left.
+- Someone hired and gone within one period can be a quit without appearing in either headcount,
+  so under-one-year rates run high. 2,400 of 355,198 quits fell in groups with no headcount and
+  are left out.
+- Age and service at separation can differ from the band at the snapshot.
+- OPM withholds work location for about half of employees, mostly defence and law enforcement.
+- OPM revises files and some months have missing submissions (see its data quality page).
+- Associations only. Nothing here shows why anyone resigned.
+
+# 2. FICTIONAL: individual prediction (IBM example)
 
 > **Trained on fictional data** (IBM HR Analytics demonstration dataset). Not real
 > employee data. The model is not valid for any real workforce.
