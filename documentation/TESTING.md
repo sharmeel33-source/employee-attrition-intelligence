@@ -2,10 +2,11 @@
 
 Run `python -m pytest` after installing `requirements-dev.txt`.
 
-## Last results (2026-12-28, Windows 10, Python 3.10.0)
+## Last results (2026-12-29)
 | Check | Result |
 |---|---|
-| Test suite in a fresh clone and new virtual environment | 81 passed, 0 failed |
+| Test suite in a fresh clone and new virtual environment, Windows 10, Python 3.10.0 | 82 passed, 0 failed |
+| The same on Linux (Ubuntu), Python 3.12.3 | 82 passed, 0 failed |
 | REAL model: target, late records, leakage, small groups, saved results refit | covered by `tests/test_fedquits.py` |
 | Two visitors at once in Edge, different uploads: screens, downloads, logs, disk | neither saw the other's data |
 | Loading states in screenshots, desktop and phone size | checked |
@@ -22,5 +23,5 @@ column; SHAP additivity; fallback explanations; exports and formula injection; e
 Streamlit page. Tests train with small grids; the full search is `scripts/train.py`.
 
 ## Not tested
-Streamlit Community Cloud, macOS, Linux, real phones, concurrent users, and how the PDF
+Streamlit Community Cloud, macOS, real phones, concurrent users, and how the PDF
 and Excel files look in desktop readers (they are opened programmatically only).
