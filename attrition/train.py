@@ -26,6 +26,7 @@ from . import config, evaluate
 from .data import load_dataset, target_vector
 from .features import build_preprocessor, feature_list, prepare_input
 
+PIPELINE_VERSION = 3  # raise when features or the threshold rule change
 SCORING = {"pr_auc": "average_precision", "roc_auc": "roc_auc", "f1": "f1",
            "precision": "precision", "recall": "recall", "accuracy": "accuracy"}
 
@@ -93,7 +94,8 @@ def train_variant(frame: pd.DataFrame, variant: str, quick: bool = False) -> dic
 
     # Threshold comes from out-of-fold predictions on the training split only.
     oof_train = cross_val_predict(chosen, X_train, y_train, cv=folds, method="predict_proba")[:, 1]
-    threshold = evaluate.best_f1_threshold(y_train, oof_train)
+    threshold = evaluate.recall_weighted_threshold(y_train, oof_train)
+    f1_threshold = evaluate.best_f1_threshold(y_train, oof_train)
 
     for name, info in models.items():
         cut = threshold if name == selected else 0.5
@@ -110,6 +112,9 @@ def train_variant(frame: pd.DataFrame, variant: str, quick: bool = False) -> dic
         "models": models,
         "selected": selected,
         "threshold": threshold,
+        "f1_threshold": f1_threshold,  # the previous rule, kept so the trade-off can be shown
+        "tradeoff": evaluate.tradeoff_table(
+            y_train, oof_train, {"Highest F1": f1_threshold, "Highest F2 (used)": threshold}),
         "y_test": y_test.to_numpy(),
         "oof_probability": oof_all,
         "background": X_train.sample(min(100, len(X_train)), random_state=config.SEED),
@@ -128,6 +133,7 @@ def train_bundle(frame: pd.DataFrame | None = None, quick: bool = False) -> dict
             "scikit_learn": sklearn.__version__,
             "numpy": np.__version__,
             "seed": config.SEED,
+            "pipeline_version": PIPELINE_VERSION,
             "rows": len(frame),
             "leavers": int(target_vector(frame).sum()),
             "quick_mode": quick,
@@ -178,6 +184,6 @@ def load_bundle(path: Path = config.MODEL_PATH) -> dict | None:
     except Exception:  # corrupt or incompatible file: retrain instead
         return None
     meta = bundle.get("metadata", {})
-    if meta.get("scikit_learn") != sklearn.__version__ or meta.get("numpy") != np.__version__:
+    if meta.get("pipeline_version") != PIPELINE_VERSION or meta.get("scikit_learn") != sklearn.__version__ or meta.get("numpy") != np.__version__:
         return None
     return bundle

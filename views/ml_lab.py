@@ -16,6 +16,13 @@ st.dataframe(table[["model", "selected", "cv_pr_auc", "cv_pr_auc_std", "cv_roc_a
                     "cv_precision", "cv_recall", "cv_accuracy"]].round(3), hide_index=True)
 st.caption("Cross-validation F1, precision, recall and accuracy use a 0.5 threshold.")
 
+st.subheader("Missed leavers against false alarms")
+st.dataframe(variant["tradeoff"].round(3), hide_index=True)
+st.caption(f"Selected model on the training split (out-of-fold). The app uses the highest-F2 "
+           f"threshold, {variant['threshold']:.2f}, which counts a missed leaver as worse than a "
+           "false alarm. That is a judgement, not a fact: with real data, set it from the cost of "
+           "each mistake.")
+
 st.subheader("Held-out test split")
 st.dataframe(table[["model", "test_threshold", "test_accuracy", "test_precision", "test_recall",
                     "test_f1", "test_roc_auc", "test_pr_auc", "test_brier"]].round(3),

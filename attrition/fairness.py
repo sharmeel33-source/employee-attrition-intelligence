@@ -72,6 +72,23 @@ def gaps(table: pd.DataFrame) -> dict[str, float]:
     return {m: float(usable[m].max() - usable[m].min()) for m in metrics}
 
 
+def gap_interval(table: pd.DataFrame, rate: str = "true_positive_rate") -> dict | None:
+    """Largest gap between adequately sized groups, with a 95% interval (Newcombe).
+
+    The pair is picked because it is the most different, so the interval flatters the gap.
+    """
+    usable = table[table["reliable"]]
+    if len(usable) < 2:
+        return None
+    high, low = usable.loc[usable[rate].idxmax()], usable.loc[usable[rate].idxmin()]
+    prefix = "tpr" if rate == "true_positive_rate" else "fpr"
+    p1, p2 = high[rate], low[rate]
+    gap = p1 - p2
+    return {"gap": float(gap), "high": high["group"], "low": low["group"],
+            "lower": float(gap - np.hypot(p1 - high[f"{prefix}_low"], low[f"{prefix}_high"] - p2)),
+            "upper": float(gap + np.hypot(high[f"{prefix}_high"] - p1, p2 - low[f"{prefix}_low"]))}
+
+
 def full_audit(frame: pd.DataFrame, variant: dict, y_true) -> pd.DataFrame:
     tables = [audit(frame, y_true, variant["oof_probability"], variant["threshold"], a)
               .assign(attribute=a) for a in ATTRIBUTES]

@@ -1,8 +1,10 @@
 import numpy as np
+import pandas as pd
 import pytest
 from sklearn.model_selection import train_test_split
 
 from attrition import config, data, evaluate, train
+from attrition.data import load_dataset
 from attrition.features import RatioFeatures, feature_list, prepare_input
 
 
@@ -128,3 +130,26 @@ def test_stratified_split_used_by_sklearn_is_the_documented_one(frame):
                                    stratify=data.target_vector(frame))
     assert list(train.split(frame)[0].index) == list(expected.index)
     assert set(prepare_input(frame, feature_list("all_features")).columns) == set(config.FEATURES)
+
+
+def test_recall_weighted_threshold_finds_at_least_as_many_leavers_as_f1():
+    rng = np.random.default_rng(1)
+    y = (rng.random(500) < 0.2).astype(int)
+    p = np.clip(0.2 + 0.3 * y + rng.normal(0, 0.2, 500), 0, 1)
+    low = evaluate.recall_weighted_threshold(y, p)
+    assert low <= evaluate.best_f1_threshold(y, p)
+    table = evaluate.tradeoff_table(y, p, {"used": low})
+    assert table["found"].is_monotonic_increasing and table["false alarms"].is_monotonic_increasing
+    assert (table["found"] + table["missed"] == y.sum()).all()
+    assert (table.set_index("rule").loc["Find at least 80%", "recall"]) >= 0.8
+
+
+def test_engineered_features_are_row_wise_and_use_no_sensitive_column():
+    from attrition import config, features
+    used = {c for needs, _ in features.DERIVED.values() for c in needs}
+    used |= {c for pair in features.ENGINEERED.values() for c in pair}
+    assert not used & set(config.SENSITIVE_FEATURES)
+    frame = prepare_input(load_dataset().head(20), feature_list("without_sensitive"))
+    whole = RatioFeatures().fit(frame).transform(frame)
+    one = RatioFeatures().fit(frame).transform(frame.head(1))
+    pd.testing.assert_frame_equal(whole.head(1), one)

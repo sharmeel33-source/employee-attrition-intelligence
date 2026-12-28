@@ -95,3 +95,14 @@ def test_formula_injection_is_neutralised():
     assert clean["n"].iloc[0] == -1
     book = openpyxl.load_workbook(io.BytesIO(reports.to_excel({"s": table})))
     assert book["s"]["A2"].data_type == "s"
+
+
+def test_gap_interval_by_hand():
+    table = pd.DataFrame({"group": ["a", "b", "tiny"], "reliable": [True, True, False],
+                          "true_positive_rate": [0.8, 0.5, 0.0], "tpr_low": [0.7, 0.4, 0.0],
+                          "tpr_high": [0.9, 0.6, 0.9]})
+    out = fairness.gap_interval(table)
+    assert (out["gap"], out["high"], out["low"]) == (pytest.approx(0.3), "a", "b")
+    assert out["lower"] == pytest.approx(0.3 - np.hypot(0.1, 0.1))
+    assert out["upper"] == pytest.approx(0.3 + np.hypot(0.1, 0.1))
+    assert fairness.gap_interval(table.iloc[[0, 2]]) is None

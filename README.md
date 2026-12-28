@@ -21,15 +21,25 @@ human-supervised research and planning, never for decisions about individuals.
 - CSV upload with validation; CSV, Excel and PDF exports without employee-level rows
 
 ## Measured results
-Default model: Logistic Regression (C=0.3), sensitive attributes excluded, threshold 0.359
-chosen on training data. Held-out test set of 294 records:
+Default model: Logistic Regression, sensitive attributes excluded, threshold 0.154 chosen on
+training data to weigh a missed leaver more heavily than a false alarm.
 
-| ROC-AUC | PR-AUC | Precision | Recall | F1 | Accuracy | Brier |
-|---|---|---|---|---|---|---|
-| 0.802 | 0.603 | 0.632 | 0.511 | 0.565 | 0.874 | 0.098 |
+| Held-out test set (294 records, 47 leavers) | Before | After |
+|---|---|---|
+| Leavers found | 24 | **34** |
+| Leavers missed | 23 | **13** |
+| False alarms (flagged but stayed) | 14 | **50** |
+| Recall | 0.511 | **0.723** |
+| Precision | 0.632 | **0.405** |
+| ROC-AUC | 0.802 | 0.831 |
+| PR-AUC | 0.603 | 0.598 |
+| Age-group gap in detected leavers (all 1,470 records) | 31 points | **39 points** |
 
-The majority-class baseline scores 0.840 accuracy while finding no leavers. The model
-misses about half of them; see `documentation/MODEL_CARD.md`.
+"Before" is the first version of this project. The model now finds more leavers, but **most
+of the people it flags stayed**, and the age gap widened. The ML Laboratory page shows other
+cut-offs. See [the model card](documentation/MODEL_CARD.md),
+[the fairness audit](documentation/FAIRNESS_AUDIT.md) and
+[the experiments](documentation/EXPERIMENTS.md).
 
 ## Quick start (Windows)
 Python 3.10 or newer.
@@ -53,7 +63,7 @@ On macOS or Linux use `.venv/bin/python`.
 app.py          navigation
 views/          one file per page
 attrition/      data, features, training, evaluation, explanation, fairness, reports
-scripts/        train.py, download_data.py
+scripts/        train.py, experiments.py, download_data.py
 tests/          unit and headless app tests
 documentation/  architecture, methodology, model card and more
 ```

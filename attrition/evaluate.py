@@ -59,6 +59,30 @@ def best_f1_threshold(y_true, probability) -> float:
     return float(thresholds[int(np.argmax(f1))])
 
 
+def recall_weighted_threshold(y_true, probability, beta: float = 2.0) -> float:
+    """Threshold with the highest F-beta; beta 2 counts recall twice. Training data only."""
+    precision, recall, thresholds = precision_recall_curve(y_true, probability)
+    precision, recall = precision[:-1], recall[:-1]
+    score = (1 + beta**2) * precision * recall / np.maximum(beta**2 * precision + recall, 1e-12)
+    return float(thresholds[int(np.argmax(score))])
+
+
+def tradeoff_table(y_true, probability, named: dict[str, float],
+                   targets=(0.6, 0.7, 0.8, 0.9)) -> pd.DataFrame:
+    """Missed leavers against false alarms at several cut-offs. Call on training data."""
+    y_true, probability = np.asarray(y_true), np.asarray(probability)
+    scores = np.sort(probability[y_true == 1])[::-1]
+    rules = dict(named)
+    for target in targets:
+        rules[f"Find at least {target:.0%}"] = float(scores[int(np.ceil(target * len(scores))) - 1])
+    rows = []
+    for name, cut in sorted(rules.items(), key=lambda item: -item[1]):
+        m = metrics_at(y_true, probability, cut)
+        rows.append({"rule": name, "threshold": cut, "found": m["tp"], "missed": m["fn"],
+                     "false alarms": m["fp"], "recall": m["recall"], "precision": m["precision"]})
+    return pd.DataFrame(rows)
+
+
 def calibration_table(y_true, probability, bins: int = 8) -> pd.DataFrame:
     """Equal-count bins: mean predicted probability against observed rate."""
     frame = pd.DataFrame({"y": np.asarray(y_true), "p": np.asarray(probability)})

@@ -27,6 +27,8 @@ figure.update_layout(title=f"Error rates by {attribute} (95% intervals)", barmod
 ui.show(figure, height=400)
 st.dataframe(table.round(3), hide_index=True)
 
+counts = ", ".join(f"{r.group}: {r.n} records, {r.leavers} leavers" for r in table.itertuples())
+st.caption(f"Sample sizes. {counts}.")
 small = table.loc[~table["reliable"], "group"].tolist()
 if small:
     st.warning(f"Too few records to judge (under {fairness.MIN_GROUP} records or "
@@ -35,6 +37,35 @@ st.write("**Largest gaps between adequately sized groups**")
 columns = st.columns(4)
 for column, (name, value) in zip(columns, fairness.gaps(table).items()):
     column.metric(name.replace("_", " ").title(), "n/a" if value != value else f"{value:.0%}")
+
+interval = fairness.gap_interval(table)
+if interval:
+    st.write(f"**Gap in detected leavers: {interval['gap']:.0%}** ({interval['high']} against "
+             f"{interval['low']}), 95% interval {interval['lower']:.0%} to {interval['upper']:.0%}. "
+             "The pair was picked for being the most different, so the true gap is probably "
+             "somewhat smaller than the upper end suggests.")
+
+st.subheader("How the threshold changes the gap")
+compare = []
+for label, cut in [("Previous rule (highest F1)", variant["f1_threshold"]),
+                   ("Current rule (highest F2)", variant["threshold"])]:
+    result = fairness.audit(training, y, variant["oof_probability"], cut, attribute)
+    found = fairness.gaps(result)
+    predicted = variant["oof_probability"] >= cut
+    compare.append({"rule": label, "threshold": round(cut, 3),
+                    "leavers found": f"{(predicted & (y == 1)).sum()} of {int((y == 1).sum())}",
+                    "false alarms": int((predicted & (y == 0)).sum()),
+                    "gap in detected leavers": f"{found['true_positive_rate']:.0%}",
+                    "gap in false alarms": f"{found['false_positive_rate']:.0%}"})
+st.dataframe(compare, hide_index=True)
+st.caption("One threshold is used for everyone. It is never set separately by age or any other "
+           "group.")
+st.markdown("**What was tried to narrow the age gap** (training data only; full tables in "
+            "`documentation/EXPERIMENTS.md`): age is not a model input, yet the other features "
+            "explain about half of its variation, mostly total working years, job level, income "
+            "and job role. Dropping those narrowed the gap but lost much accuracy. Reweighing "
+            "the training rows narrowed it slightly. Neither met the limits set in advance, so "
+            "**the gap remains**.")
 
 st.subheader("Bias considerations and limitations")
 st.markdown(f"""

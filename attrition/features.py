@@ -19,8 +19,39 @@ ENGINEERED = {
 }
 
 
+_SATISFACTION = ("EnvironmentSatisfaction", "JobSatisfaction", "RelationshipSatisfaction",
+                 "WorkLifeBalance")
+
+# new column -> (columns it needs, row-wise calculation). Adopted because they raised
+# cross-validated PR-AUC on the training split: see documentation/EXPERIMENTS.md.
+DERIVED = {
+    "IncomePerJobLevel": (("MonthlyIncome", "JobLevel"), lambda d: d["MonthlyIncome"] / d["JobLevel"]),
+    "LogIncome": (("MonthlyIncome",), lambda d: np.log1p(d["MonthlyIncome"])),
+    "EmployersPerYear": (("NumCompaniesWorked", "TotalWorkingYears"),
+                         lambda d: d["NumCompaniesWorked"] / (d["TotalWorkingYears"] + 1)),
+    "SatisfactionMean": (_SATISFACTION, lambda d: d[list(_SATISFACTION)].mean(axis=1)),
+    "LowSatisfactionCount": (_SATISFACTION,
+                             lambda d: (d[list(_SATISFACTION)] <= 2).sum(axis=1).astype(float)),
+    "NewStarter": (("YearsAtCompany",), lambda d: (d["YearsAtCompany"] <= 2).astype(float)),
+    "NoStockOptions": (("StockOptionLevel",), lambda d: (d["StockOptionLevel"] == 0).astype(float)),
+    "OverTimeAndNewStarter": (("OverTime", "YearsAtCompany"),
+                              lambda d: ((d["OverTime"] == "Yes") & (d["YearsAtCompany"] <= 2)).astype(float)),
+}
+
+
+def engineered_names(columns, extra: bool = True) -> list[str]:
+    """The engineered columns that can be built from these inputs."""
+    names = [n for n, pair in ENGINEERED.items() if set(pair) <= set(columns)]
+    if extra:
+        names += [n for n, (needs, _) in DERIVED.items() if set(needs) <= set(columns)]
+    return names
+
+
 class RatioFeatures(BaseEstimator, TransformerMixin):
-    """Row-wise ratios. Stateless, so it cannot leak information between rows."""
+    """Ratios, averages and flags. Row-wise and stateless, so nothing leaks between rows."""
+
+    def __init__(self, extra: bool = True):
+        self.extra = extra
 
     def fit(self, X, y=None):
         self.feature_names_in_ = np.asarray(X.columns, dtype=object)
@@ -28,15 +59,17 @@ class RatioFeatures(BaseEstimator, TransformerMixin):
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
         out = X.copy()
-        for name, (top, bottom) in ENGINEERED.items():
-            if top in out.columns and bottom in out.columns:
+        for name in engineered_names(X.columns, self.extra):
+            if name in ENGINEERED:
+                top, bottom = ENGINEERED[name]
                 out[name] = out[top] / (out[bottom] + 1)
+            else:
+                out[name] = DERIVED[name][1](out)
         return out
 
     def get_feature_names_out(self, input_features=None):
         names = list(self.feature_names_in_)
-        names += [n for n, (a, b) in ENGINEERED.items() if a in names and b in names]
-        return np.asarray(names, dtype=object)
+        return np.asarray(names + engineered_names(names, self.extra), dtype=object)
 
 
 def feature_list(variant: str) -> list[str]:
@@ -58,9 +91,9 @@ def prepare_input(frame: pd.DataFrame, features: list[str]) -> pd.DataFrame:
     return out
 
 
-def build_preprocessor(features: list[str]) -> Pipeline:
+def build_preprocessor(features: list[str], extra: bool = True) -> Pipeline:
     numeric = [f for f in features if f in config.NUMERIC_RANGES]
-    numeric += [n for n, (a, b) in ENGINEERED.items() if a in features and b in features]
+    numeric += engineered_names(features, extra)
     categorical = [f for f in features if f in config.CATEGORIES]
     columns = ColumnTransformer([
         ("num", Pipeline([("impute", SimpleImputer(strategy="median")),
@@ -69,7 +102,7 @@ def build_preprocessor(features: list[str]) -> Pipeline:
                           ("encode", OneHotEncoder(handle_unknown="ignore",
                                                    sparse_output=False))]), categorical),
     ], verbose_feature_names_out=False)
-    return Pipeline([("ratios", RatioFeatures()), ("columns", columns)])
+    return Pipeline([("ratios", RatioFeatures(extra)), ("columns", columns)])
 
 
 def source_column(encoded_name: str) -> str:

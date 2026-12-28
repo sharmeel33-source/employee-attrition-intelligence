@@ -36,8 +36,11 @@ columns[0].metric("Test ROC-AUC", f"{info['test']['roc_auc']:.3f}")
 columns[1].metric("Test PR-AUC", f"{info['test']['pr_auc']:.3f}")
 columns[2].metric("Test recall", f"{info['test']['recall']:.0%}")
 columns[3].metric("Test precision", f"{info['test']['precision']:.0%}")
+test = info["test"]
 st.caption(f"Held-out test set of {variant['n_test']} records at threshold "
-           f"{variant['threshold']:.2f}.")
+           f"{variant['threshold']:.2f}: {test['tp']} leavers found, {test['fn']} missed, "
+           f"{test['fp']} people flagged who stayed. The threshold favours finding leavers at the "
+           "cost of more false alarms.")
 
 st.subheader("Workforce analytics summary")
 ui.downloads(reports.workforce_summary(frame), "workforce_summary", "Workforce analytics summary")
