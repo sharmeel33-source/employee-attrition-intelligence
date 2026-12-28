@@ -19,7 +19,8 @@ Community Cloud pages say nothing about it, and it has not been tried there. So 
 page is white for a moment online. Nothing else differs.
 
 ## Memory
-MEMORY_LINE
+Measured on Linux with Python 3.12, two visitors opening every page: about 500 MB at peak.
+Community Cloud guarantees 690 MB.
 
 Community Cloud puts an app to sleep after 12 hours without visitors; the next visit wakes it.
 

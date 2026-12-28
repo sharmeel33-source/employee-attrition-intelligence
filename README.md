@@ -85,7 +85,7 @@ the app (next to the results it changes) finds more, at the cost of many more fa
 and [the experiments](documentation/EXPERIMENTS.md).
 
 ## Quick start (Windows)
-Python 3.10 or newer.
+Tested with Python 3.10 and 3.12.
 
 ```powershell
 python -m venv .venv
