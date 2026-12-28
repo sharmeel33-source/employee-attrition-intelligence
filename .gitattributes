@@ -1,2 +1,3 @@
 data/raw/*.csv -text
 data/opm/*.parquet binary
+models/*.joblib binary

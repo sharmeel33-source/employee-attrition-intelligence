@@ -100,6 +100,11 @@ def test_persistence_round_trip_and_version_guard(tmp_path, frame, bundle):
     assert train.load_bundle(tmp_path / "absent") is None
 
 
+def test_the_committed_models_load_with_the_pinned_versions():
+    saved = train.load_bundle()  # if this fails, run scripts/train.py and commit the result
+    assert saved is not None and not saved["metadata"]["quick_mode"]
+
+
 def test_metrics_match_hand_calculation():
     y = [1, 1, 1, 0, 0, 0, 0, 0]
     p = [0.9, 0.6, 0.2, 0.7, 0.4, 0.3, 0.1, 0.05]

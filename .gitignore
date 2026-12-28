@@ -2,7 +2,8 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-models/
+models/*
+!models/attrition_bundle.joblib
 reports/
 .streamlit/secrets.toml
 *.log

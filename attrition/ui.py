@@ -162,7 +162,7 @@ def bundled_data() -> pd.DataFrame:
     return data.load_dataset()
 
 
-@st.cache_resource(show_spinner="Training models (first run only, about a minute)...")
+@st.cache_resource(show_spinner="Loading the models...")
 def _trained() -> dict:
     existing = train.load_bundle()
     if existing is not None:

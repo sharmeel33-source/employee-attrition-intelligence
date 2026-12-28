@@ -72,7 +72,7 @@ def train_variant(frame: pd.DataFrame, variant: str, quick: bool = False) -> dic
     for name, (estimator, grid) in candidates(quick).items():
         pipeline = Pipeline([("prep", build_preprocessor(features)), ("model", estimator)])
         search = GridSearchCV(pipeline, grid, scoring=SCORING, refit="pr_auc", cv=folds,
-                              n_jobs=1 if quick else -1)
+                              n_jobs=1)  # one process per core would exhaust a small host's memory
         with warnings.catch_warnings():
             # The majority baseline never predicts a leaver, so its precision is undefined.
             warnings.filterwarnings("ignore", message="Precision is ill-defined")

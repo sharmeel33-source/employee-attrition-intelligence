@@ -6,8 +6,9 @@
    `app.py`.
 3. Under **Advanced settings** choose **Python 3.12**. Changing it later means deleting the app
    and deploying again. No secrets are needed.
-4. Deploy. The first page reads saved results, so it needs no fitting. The fictional IBM pages
-   train their models on first use.
+4. Deploy. Nothing is fitted online: the first page reads saved results, and the fictional IBM
+   pages load the models saved in `models/`. After changing scikit-learn, numpy or the training
+   code, run `scripts/train.py` and commit the new file; a test fails until you do.
 
 Do not upload real personal data to a hosted copy.
 
