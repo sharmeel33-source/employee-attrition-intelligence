@@ -26,7 +26,7 @@ from . import config, evaluate
 from .data import load_dataset, target_vector
 from .features import build_preprocessor, feature_list, prepare_input
 
-PIPELINE_VERSION = 3  # raise when features or the threshold rule change
+PIPELINE_VERSION = 4  # raise when features or the threshold rule change
 SCORING = {"pr_auc": "average_precision", "roc_auc": "roc_auc", "f1": "f1",
            "precision": "precision", "recall": "recall", "accuracy": "accuracy"}
 
@@ -94,8 +94,10 @@ def train_variant(frame: pd.DataFrame, variant: str, quick: bool = False) -> dic
 
     # Threshold comes from out-of-fold predictions on the training split only.
     oof_train = cross_val_predict(chosen, X_train, y_train, cv=folds, method="predict_proba")[:, 1]
-    threshold = evaluate.recall_weighted_threshold(y_train, oof_train)
-    f1_threshold = evaluate.best_f1_threshold(y_train, oof_train)
+    # Standard: highest F1. "Find more leavers": highest F2, which finds more of them at the
+    # cost of more false alarms and a wider age gap. F1 is the default for that reason.
+    threshold = evaluate.best_f1_threshold(y_train, oof_train)
+    more_threshold = evaluate.recall_weighted_threshold(y_train, oof_train)
 
     for name, info in models.items():
         cut = threshold if name == selected else 0.5
@@ -112,9 +114,11 @@ def train_variant(frame: pd.DataFrame, variant: str, quick: bool = False) -> dic
         "models": models,
         "selected": selected,
         "threshold": threshold,
-        "f1_threshold": f1_threshold,  # the previous rule, kept so the trade-off can be shown
+        "thresholds": {"standard": threshold, "more": more_threshold},
+        "mode": "standard",
         "tradeoff": evaluate.tradeoff_table(
-            y_train, oof_train, {"Highest F1": f1_threshold, "Highest F2 (used)": threshold}),
+            y_train, oof_train, {"Standard: highest F1 (default)": threshold,
+                                 "Find more leavers: highest F2": more_threshold}),
         "y_test": y_test.to_numpy(),
         "oof_probability": oof_all,
         "background": X_train.sample(min(100, len(X_train)), random_state=config.SEED),
@@ -140,6 +144,24 @@ def train_bundle(frame: pd.DataFrame | None = None, quick: bool = False) -> dict
             "data_notice": config.FICTIONAL_NOTICE,
         },
     }
+
+
+MODES = {"standard": "Standard (default)", "more": "Find more leavers"}
+
+
+def with_mode(bundle: dict, mode: str) -> dict:
+    """The same trained models, read at the threshold for this mode."""
+    if mode not in MODES:
+        raise ValueError(f"Unknown mode: {mode}")
+    variants = {}
+    for key, variant in bundle["variants"].items():
+        cut, chosen = variant["thresholds"][mode], variant["selected"]
+        info = variant["models"][chosen]
+        info = {**info, "test_threshold": cut,
+                "test": evaluate.metrics_at(variant["y_test"], info["test_probability"], cut)}
+        variants[key] = {**variant, "threshold": cut, "mode": mode,
+                         "models": {**variant["models"], chosen: info}}
+    return {**bundle, "variants": variants}
 
 
 def predict_probability(variant: dict, frame: pd.DataFrame, model: str | None = None) -> np.ndarray:

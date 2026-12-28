@@ -89,6 +89,25 @@ def gap_interval(table: pd.DataFrame, rate: str = "true_positive_rate") -> dict 
             "upper": float(gap + np.hypot(high[f"{prefix}_high"] - p1, p2 - low[f"{prefix}_low"]))}
 
 
+def mode_comparison(frame: pd.DataFrame, variant: dict, y_true, attribute: str) -> pd.DataFrame:
+    """What the two thresholds cost: test-set counts and group gaps over all records."""
+    y_true = np.asarray(y_true)
+    y_test = np.asarray(variant["y_test"])
+    flagged = variant["models"][variant["selected"]]["test_probability"]
+    rows = []
+    for mode, label in (("standard", "Standard (default)"), ("more", "Find more leavers")):
+        cut = variant["thresholds"][mode]
+        found = gaps(audit(frame, y_true, variant["oof_probability"], cut, attribute))
+        yes = flagged >= cut
+        rows.append({"mode": label, "threshold": round(float(cut), 3),
+                     "test leavers found": int((yes & (y_test == 1)).sum()),
+                     "test leavers missed": int((~yes & (y_test == 1)).sum()),
+                     "test false alarms": int((yes & (y_test == 0)).sum()),
+                     "gap in detected leavers": round(found["true_positive_rate"], 3),
+                     "gap in false alarms": round(found["false_positive_rate"], 3)})
+    return pd.DataFrame(rows)
+
+
 def full_audit(frame: pd.DataFrame, variant: dict, y_true) -> pd.DataFrame:
     tables = [audit(frame, y_true, variant["oof_probability"], variant["threshold"], a)
               .assign(attribute=a) for a in ATTRIBUTES]

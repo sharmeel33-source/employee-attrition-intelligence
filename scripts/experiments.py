@@ -117,8 +117,8 @@ def main() -> None:
 
     # 2. Where to put the threshold.
     p = out_of_fold(pipeline(features, logistic()), X, y, config.SEED)
-    rules = {"Highest F1 (previous default)": evaluate.best_f1_threshold(y, p),
-             "Highest F2, recall counts double (new default)": evaluate.recall_weighted_threshold(y, p)}
+    rules = {"Highest F1 (standard, default)": evaluate.best_f1_threshold(y, p),
+             "Highest F2 (find more leavers)": evaluate.recall_weighted_threshold(y, p)}
     for target in (0.6, 0.7, 0.8, 0.9):
         cuts = np.sort(p[y == 1])[::-1]
         rules[f"Find at least {target:.0%} of leavers"] = float(cuts[int(np.ceil(target * len(cuts))) - 1])
@@ -166,7 +166,7 @@ def main() -> None:
     fair["meets rule"] = np.where((fair["gap cut"] >= MIN_GAP_CUT) & (fair["PR-AUC cost"] <= MAX_COST),
                                   "yes", "no")
 
-    groups = fairness.audit(train, y, p, rules["Highest F2, recall counts double (new default)"],
+    groups = fairness.audit(train, y, p, rules["Highest F2 (find more leavers)"],
                             "Age group")[["group", "n", "leavers", "true_positive_rate",
                                           "tpr_low", "tpr_high", "reliable"]]
     keep = ["candidate", "PR-AUC", "PR-AUC change", "ROC-AUC", "recall", "precision", "missed",
@@ -202,8 +202,9 @@ Adopted model, out-of-fold predictions on the training split.
 
 {markdown(thresholds)}
 
-Finding more leavers always costs more false alarms. F2 is a judgement that a missed
-leaver matters more than a wasted conversation; change it if that is not true for you.
+Finding more leavers always costs more false alarms. F1 is the default because the lower
+F2 threshold also widens the age gap; it is offered as "find more leavers". The age-gap
+figures below are measured at the F2 threshold.
 
 ## 3. Features that stand in for age
 

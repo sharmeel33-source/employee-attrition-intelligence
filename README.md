@@ -21,25 +21,23 @@ human-supervised research and planning, never for decisions about individuals.
 - CSV upload with validation; CSV, Excel and PDF exports without employee-level rows
 
 ## Measured results
-Default model: Logistic Regression, sensitive attributes excluded, threshold 0.154 chosen on
-training data to weigh a missed leaver more heavily than a false alarm.
+Default model: Logistic Regression, sensitive attributes excluded. Held-out test set of 294
+records, 47 leavers. ROC-AUC 0.831, PR-AUC 0.598.
 
-| Held-out test set (294 records, 47 leavers) | Before | After |
+| | **Standard (default)** | Find more leavers |
 |---|---|---|
-| Leavers found | 24 | **34** |
-| Leavers missed | 23 | **13** |
-| False alarms (flagged but stayed) | 14 | **50** |
-| Recall | 0.511 | **0.723** |
-| Precision | 0.632 | **0.405** |
-| ROC-AUC | 0.802 | 0.831 |
-| PR-AUC | 0.603 | 0.598 |
-| Age-group gap in detected leavers (all 1,470 records) | 31 points | **39 points** |
+| Threshold | 0.411 (highest F1) | 0.154 (highest F2) |
+| Test leavers found (of 47) | 24 | 34 |
+| Test leavers missed | 23 | 13 |
+| Test false alarms (flagged but stayed) | 13 | 50 |
+| Precision / recall | 0.649 / 0.511 | 0.405 / 0.723 |
+| Age-group gap in detected leavers (all 1,470 records) | 30 points | 39 points |
+| Age-group gap in false alarms | 4 points | 13 points |
 
-"Before" is the first version of this project. The model now finds more leavers, but **most
-of the people it flags stayed**, and the age gap widened. The ML Laboratory page shows other
-cut-offs. See [the model card](documentation/MODEL_CARD.md),
-[the fairness audit](documentation/FAIRNESS_AUDIT.md) and
-[the experiments](documentation/EXPERIMENTS.md).
+**The default misses about half of leavers on purpose.** Switching on "Find more leavers" in
+the sidebar finds more, at the cost of many more false alarms and a wider age gap. See
+[the model card](documentation/MODEL_CARD.md), [the fairness audit](documentation/FAIRNESS_AUDIT.md)
+and [the experiments](documentation/EXPERIMENTS.md).
 
 ## Quick start (Windows)
 Python 3.10 or newer.

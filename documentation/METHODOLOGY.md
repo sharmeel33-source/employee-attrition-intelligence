@@ -10,8 +10,9 @@
    accuracy.
 5. **No class weighting or resampling:** balanced weights were tried and lowered PR-AUC
    (EXPERIMENTS.md). Imbalance is handled by the threshold.
-6. **Threshold:** maximises F2 (recall counted twice) on out-of-fold training predictions.
-   F1 was used before; the app shows both.
+6. **Threshold:** default maximises F1 on out-of-fold training predictions. A "find more
+   leavers" option maximises F2 (recall counted twice). F1 is the default to limit false
+   alarms and the age gap, which is a fairness choice rather than a better score.
 7. **Test set:** never used to choose anything. It was also scored for the first version, so
    it is no longer a completely unseen sample for comparing the two. The app's threshold
    slider lets users explore test trade-offs; that does not change the recorded threshold.

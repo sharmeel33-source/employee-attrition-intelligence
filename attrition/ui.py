@@ -69,7 +69,7 @@ def bundled_data() -> pd.DataFrame:
 
 
 @st.cache_resource(show_spinner="Training models (first run only, about a minute)...")
-def bundle() -> dict:
+def _trained() -> dict:
     existing = train.load_bundle()
     if existing is not None:
         return existing
@@ -79,6 +79,10 @@ def bundle() -> dict:
     except OSError:
         pass  # read-only hosting: keep the in-memory models
     return built
+
+
+def bundle() -> dict:
+    return train.with_mode(_trained(), st.session_state.get("mode", "standard"))
 
 
 def active_data() -> tuple[pd.DataFrame, str]:
@@ -95,6 +99,13 @@ def variant_picker() -> tuple[str, dict]:
     key = st.sidebar.radio("Model feature set", keys, index=keys.index(current),
                            format_func=config.VARIANTS.get)
     st.session_state["variant"] = key
+    more = st.sidebar.toggle(
+        "Find more leavers", value=st.session_state.get("mode") == "more",
+        help="Lowers the threshold. Finds more leavers, but raises false alarms and widens "
+             "the age gap. See the Fairness page.")
+    st.session_state["mode"] = "more" if more else "standard"
+    if more:
+        st.sidebar.warning("More leavers found, at the cost of more false alarms and a wider age gap.")
     return key, bundle()["variants"][key]
 
 

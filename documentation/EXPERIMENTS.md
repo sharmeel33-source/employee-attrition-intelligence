@@ -36,15 +36,16 @@ Adopted model, out-of-fold predictions on the training split.
 
 | rule | threshold | leavers found | leavers missed | false alarms | recall | precision | false alarms per leaver found |
 |---|---|---|---|---|---|---|---|
-| Highest F1 (previous default) | 0.286 | 122 | 68 | 88 | 0.642 | 0.581 | 0.721 |
-| Highest F2, recall counts double (new default) | 0.206 | 142 | 48 | 173 | 0.747 | 0.451 | 1.218 |
+| Highest F1 (standard, default) | 0.286 | 122 | 68 | 88 | 0.642 | 0.581 | 0.721 |
+| Highest F2 (find more leavers) | 0.206 | 142 | 48 | 173 | 0.747 | 0.451 | 1.218 |
 | Find at least 60% of leavers | 0.314 | 114 | 76 | 72 | 0.600 | 0.613 | 0.632 |
 | Find at least 70% of leavers | 0.241 | 133 | 57 | 128 | 0.700 | 0.510 | 0.962 |
 | Find at least 80% of leavers | 0.137 | 152 | 38 | 284 | 0.800 | 0.349 | 1.868 |
 | Find at least 90% of leavers | 0.058 | 171 | 19 | 529 | 0.900 | 0.244 | 3 |
 
-Finding more leavers always costs more false alarms. F2 is a judgement that a missed
-leaver matters more than a wasted conversation; change it if that is not true for you.
+Finding more leavers always costs more false alarms. F1 is the default because the lower
+F2 threshold also widens the age gap; it is offered as "find more leavers". The age-gap
+figures below are measured at the F2 threshold.
 
 ## 3. Features that stand in for age
 

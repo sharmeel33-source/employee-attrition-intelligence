@@ -1,6 +1,6 @@
 import streamlit as st
 
-from attrition import config, data, reports, ui
+from attrition import config, data, fairness, reports, ui
 
 ui.header("Executive Overview", "Historical patterns in the workforce dataset.")
 frame, source = ui.active_data()
@@ -39,8 +39,13 @@ columns[3].metric("Test precision", f"{info['test']['precision']:.0%}")
 test = info["test"]
 st.caption(f"Held-out test set of {variant['n_test']} records at threshold "
            f"{variant['threshold']:.2f}: {test['tp']} leavers found, {test['fn']} missed, "
-           f"{test['fp']} people flagged who stayed. The threshold favours finding leavers at the "
-           "cost of more false alarms.")
+           f"{test['fp']} people flagged who stayed.")
+y_all = data.target_vector(ui.bundled_data())
+st.write("**The two thresholds** (age gap measured over all records)")
+st.dataframe(fairness.mode_comparison(ui.bundled_data(), variant, y_all, "Age group").style.format(
+    {"gap in detected leavers": "{:.0%}", "gap in false alarms": "{:.0%}"}), hide_index=True)
+st.caption("Standard is the default because it causes fewer false alarms and a smaller age gap, "
+           "not because it scores better: it misses more leavers.")
 
 st.subheader("Workforce analytics summary")
 ui.downloads(reports.workforce_summary(frame), "workforce_summary", "Workforce analytics summary")

@@ -153,3 +153,18 @@ def test_engineered_features_are_row_wise_and_use_no_sensitive_column():
     whole = RatioFeatures().fit(frame).transform(frame)
     one = RatioFeatures().fit(frame).transform(frame.head(1))
     pd.testing.assert_frame_equal(whole.head(1), one)
+
+
+def test_standard_threshold_is_the_default_and_the_other_mode_finds_more(bundle):
+    variant = bundle["variants"]["without_sensitive"]
+    assert variant["mode"] == "standard"
+    assert variant["threshold"] == variant["thresholds"]["standard"]
+    assert variant["thresholds"]["more"] <= variant["threshold"]
+    more = train.with_mode(bundle, "more")["variants"]["without_sensitive"]
+    selected = variant["selected"]
+    assert more["threshold"] == variant["thresholds"]["more"]
+    assert more["models"][selected]["test"]["tp"] >= variant["models"][selected]["test"]["tp"]
+    assert more["models"][selected]["test"]["fp"] >= variant["models"][selected]["test"]["fp"]
+    assert bundle["variants"]["without_sensitive"]["mode"] == "standard"  # not changed in place
+    with pytest.raises(ValueError):
+        train.with_mode(bundle, "other")

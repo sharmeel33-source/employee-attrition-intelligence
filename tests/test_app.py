@@ -82,3 +82,14 @@ def test_real_csv_upload_and_invalid_upload():
     app.file_uploader[0].set_value(("bad.csv", b"a,b\n1,2\n", "text/csv")).run()
     assert_clean(app)
     assert any("Missing required columns" in e.value for e in app.error)
+
+
+def test_find_more_leavers_toggle_shows_its_cost():
+    app = open_page("overview")
+    recall = lambda: next(m for m in app.metric if m.label == "Test recall").value
+    standard = recall()
+    assert not app.sidebar.toggle[0].value
+    app.sidebar.toggle[0].set_value(True).run()
+    assert_clean(app)
+    assert int(recall().rstrip("%")) > int(standard.rstrip("%"))
+    assert any("false alarms" in w.value and "age gap" in w.value for w in app.sidebar.warning)

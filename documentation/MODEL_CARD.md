@@ -4,8 +4,26 @@
 > employee data. The model is not valid for any real workforce.
 
 **Model:** logistic regression, C=3.0, in a scikit-learn pipeline with engineered ratios,
-flags and averages. Default variant excludes Age, Gender and MaritalStatus. Threshold 0.154
-(highest F2 on training data).
+flags and averages. Default variant excludes Age, Gender and MaritalStatus. Default
+threshold 0.411 (highest F1 on training data), with an optional lower one.
+
+## Why the default threshold is the higher one
+**This is a fairness decision, not a better score.** The lower threshold finds 10 more of the
+47 test leavers, and would be the better choice if finding leavers were all that mattered.
+It also raises false alarms from 13 to 50 and widens the age-group gap from 30 to 39 points.
+The default accepts that more leavers are missed (23 instead of 13) to flag fewer people
+wrongly and treat age groups less unequally. The default is **not fair** either: a 30-point
+gap remains.
+
+| | **Standard (default)** | Find more leavers |
+|---|---|---|
+| Threshold | 0.411 (highest F1) | 0.154 (highest F2) |
+| Test leavers found (of 47) | 24 | 34 |
+| Test leavers missed | 23 | 13 |
+| Test false alarms (flagged but stayed) | 13 | 50 |
+| Precision / recall | 0.649 / 0.511 | 0.405 / 0.723 |
+| Age-group gap in detected leavers (all 1,470 records) | 30 points | 39 points |
+| Age-group gap in false alarms | 4 points | 13 points |
 
 ## Intended use
 Learning and demonstration of an attrition analysis workflow with human oversight.
@@ -14,31 +32,14 @@ Learning and demonstration of an attrition analysis workflow with human oversigh
 Hiring, dismissal, promotion, pay or performance decisions; ranking or labelling
 individuals; monitoring; any use on real people.
 
-## Test performance (294 records, 47 leavers)
-Accuracy 0.786, precision 0.405, recall 0.723, F1 0.519, ROC-AUC 0.831, PR-AUC 0.598,
-Brier 0.095. Confusion: 34 true positives, 50 false positives, 13 false negatives, 197 true
-negatives. **Most people the model flags stayed** (about 6 in 10). With so few leavers,
-expect these figures to move by several points on another split.
+## Test performance at the default threshold (294 records, 47 leavers)
+Accuracy 0.878, precision 0.649, recall 0.511, F1 0.571, ROC-AUC 0.831, PR-AUC 0.598,
+Brier 0.095. Confusion: 24 true positives, 13 false positives, 23 false negatives, 234 true
+negatives. With so few leavers, expect these to move by several points on another split.
 
-## What changed from the first version, and what it cost
-
-| Held-out test set (294 records, 47 leavers) | Before | After |
-|---|---|---|
-| Leavers found | 24 | **34** |
-| Leavers missed | 23 | **13** |
-| False alarms (flagged but stayed) | 14 | **50** |
-| Recall | 0.511 | **0.723** |
-| Precision | 0.632 | **0.405** |
-| ROC-AUC | 0.802 | 0.831 |
-| PR-AUC | 0.603 | 0.598 |
-| Age-group gap in detected leavers (all 1,470 records) | 31 points | **39 points** |
-
-The extra features improve how well people are ranked, but on their own they find the same
-24 leavers. All the extra leavers come from the lower threshold, and so do the extra false
-alarms and the wider age gap. PR-AUC on the test set did not improve, although it did in
-cross-validation on the training data (see EXPERIMENTS.md). Accuracy is now below the 0.840
-scored by predicting that nobody leaves; that is expected when missed leavers are weighted
-more heavily than false alarms.
+Compared with the first version of this model (threshold 0.359, fewer features), the default
+finds the same 24 leavers with one fewer false alarm. ROC-AUC rose from 0.802 to 0.831;
+test PR-AUC did not improve (0.603 to 0.598), although it did in cross-validation.
 
 ## Calibration (test, 8 equal-count bins)
 Mean predicted / observed: 0.00/0.05, 0.01/0.03, 0.02/0.00, 0.04/0.05, 0.07/0.14,
@@ -52,6 +53,6 @@ income values as effects**. These are associations, not causes.
 
 ## Limitations
 - Fictional data with no documented generating process and no time dimension.
-- Misses about 3 in 10 leavers, and most flags are false alarms.
+- Misses about half of leavers by default; in "find more leavers" mode most flags are false alarms.
 - Correlated income and tenure variables make individual attributions unstable.
-- Error rates differ across age groups and job levels, more than before (FAIRNESS_AUDIT.md).
+- Error rates differ across age groups and job levels (FAIRNESS_AUDIT.md).

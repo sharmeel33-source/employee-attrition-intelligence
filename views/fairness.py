@@ -45,21 +45,13 @@ if interval:
              "The pair was picked for being the most different, so the true gap is probably "
              "somewhat smaller than the upper end suggests.")
 
-st.subheader("How the threshold changes the gap")
-compare = []
-for label, cut in [("Previous rule (highest F1)", variant["f1_threshold"]),
-                   ("Current rule (highest F2)", variant["threshold"])]:
-    result = fairness.audit(training, y, variant["oof_probability"], cut, attribute)
-    found = fairness.gaps(result)
-    predicted = variant["oof_probability"] >= cut
-    compare.append({"rule": label, "threshold": round(cut, 3),
-                    "leavers found": f"{(predicted & (y == 1)).sum()} of {int((y == 1).sum())}",
-                    "false alarms": int((predicted & (y == 0)).sum()),
-                    "gap in detected leavers": f"{found['true_positive_rate']:.0%}",
-                    "gap in false alarms": f"{found['false_positive_rate']:.0%}"})
-st.dataframe(compare, hide_index=True)
-st.caption("One threshold is used for everyone. It is never set separately by age or any other "
-           "group.")
+st.subheader("Standard threshold or find more leavers?")
+compare = fairness.mode_comparison(training, variant, y, attribute)
+st.dataframe(compare.style.format({"gap in detected leavers": "{:.0%}",
+                                   "gap in false alarms": "{:.0%}"}), hide_index=True)
+st.caption("Standard is the default. That is a fairness decision, not a better score: finding "
+           "more leavers is possible, but it adds false alarms and widens the age gap. One "
+           "threshold is used for everyone; it is never set separately by age or any group.")
 st.markdown("**What was tried to narrow the age gap** (training data only; full tables in "
             "`documentation/EXPERIMENTS.md`): age is not a model input, yet the other features "
             "explain about half of its variation, mostly total working years, job level, income "

@@ -18,10 +18,10 @@ st.caption("Cross-validation F1, precision, recall and accuracy use a 0.5 thresh
 
 st.subheader("Missed leavers against false alarms")
 st.dataframe(variant["tradeoff"].round(3), hide_index=True)
-st.caption(f"Selected model on the training split (out-of-fold). The app uses the highest-F2 "
-           f"threshold, {variant['threshold']:.2f}, which counts a missed leaver as worse than a "
-           "false alarm. That is a judgement, not a fact: with real data, set it from the cost of "
-           "each mistake.")
+st.caption(f"Selected model on the training split (out-of-fold). The app is currently using "
+           f"{variant['threshold']:.2f} ({train.MODES[variant['mode']]}). Which mistake matters "
+           "more is a judgement, not a fact: with real data, set the threshold from the cost of "
+           "each.")
 
 st.subheader("Held-out test split")
 st.dataframe(table[["model", "test_threshold", "test_accuracy", "test_precision", "test_recall",

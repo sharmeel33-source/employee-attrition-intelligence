@@ -56,8 +56,11 @@ def model_evaluation(bundle: dict, variant_key: str) -> dict[str, pd.DataFrame]:
 def fairness_report(frame: pd.DataFrame, bundle: dict, variant_key: str) -> dict[str, pd.DataFrame]:
     variant = bundle["variants"][variant_key]
     table = fairness.full_audit(frame, variant, data.target_vector(frame))
-    return {f"{name}": group.drop(columns="attribute")
-            for name, group in table.groupby("attribute", sort=False)}
+    sections = {f"{name}": group.drop(columns="attribute")
+                for name, group in table.groupby("attribute", sort=False)}
+    y = data.target_vector(frame)
+    sections["Age gap by threshold"] = fairness.mode_comparison(frame, variant, y, "Age group")
+    return sections
 
 
 def quality(frame: pd.DataFrame) -> dict[str, pd.DataFrame]:
@@ -77,6 +80,7 @@ def metadata(bundle: dict, variant_key: str) -> dict[str, pd.DataFrame]:
             "selected_model": variant["selected"],
             "parameters": str(variant["models"][variant["selected"]]["params"]),
             "threshold": round(variant["threshold"], 4),
+            "threshold_mode": variant["mode"],
             "train_rows": variant["n_train"], "test_rows": variant["n_test"],
             "features": ", ".join(variant["features"])}
     return {"Model metadata": pd.DataFrame({"field": list(info),
