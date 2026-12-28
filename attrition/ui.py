@@ -23,6 +23,8 @@ CSS = """
 <style>
 .stApp {background:radial-gradient(120% 70% at 85% -10%, #48214c 0%, #2a1430 60%) fixed;}
 header[data-testid="stHeader"] {background:transparent; height:2.5rem;}
+/* Streamlit fades out-of-date content while it works; keep it readable. */
+[data-stale="true"] {opacity:.85 !important;}
 .block-container {padding:2.6rem 2.2rem 5rem; max-width:1180px;}
 h1, h2, h3, .finding, .brand {font-family:Fraunces, serif; font-weight:600;}
 h1 {font-family:'Nunito Sans', sans-serif !important; font-size:.82rem !important;
@@ -55,7 +57,7 @@ h2, h3 {letter-spacing:-.005em; margin-top:1.6rem;}
 [data-testid="stFileUploaderDropzone"] {background:#3d2147; border:2px dashed #8a6295;}
 [data-testid="stFileChip"] > div:first-child {background:#6a4675 !important; color:#eeded7;}
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color:#d0b9c8; opacity:1;}
-[data-testid="stSpinner"] {background:#3d2147; border-radius:999px; padding:.7rem 1.2rem;}
+[data-testid="stSpinner"] {background:#3d2147; border-radius:1.1rem; padding:.9rem 1.2rem;}
 [data-baseweb="tab-list"] {gap:.4rem; overflow-x:auto;}
 .st-key-heatmap, .st-key-swarm {overflow-x:auto;}
 .st-key-heatmap [data-testid="stPlotlyChart"] {min-width:660px;}
@@ -193,8 +195,9 @@ def mode_switch() -> None:
 
 def model_controls(switch: bool = True) -> None:
     keys = list(config.VARIANTS)
+    chosen = current_variant()[0]  # before the panel, so first-run training shows on its own
     with st.container(key="controls"):
-        st.session_state["variant_radio"] = current_variant()[0]
+        st.session_state["variant_radio"] = chosen
         st.radio("Model feature set", keys, key="variant_radio", horizontal=True,
                  format_func=config.VARIANTS.get, on_change=_set_variant)
         if switch:

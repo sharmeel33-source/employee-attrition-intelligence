@@ -12,3 +12,6 @@ No secrets are needed. Do not upload real personal data to a hosted copy.
 
 ## Local
 See the README. `.streamlit/config.toml` limits uploads to 10 MB.
+
+`app.py` as the main file shows Streamlit's white page for a moment while loading. Running
+`serve.py` avoids that. It has been tested on this computer only, not on Streamlit Community Cloud.

@@ -98,3 +98,19 @@ def test_find_more_leavers_toggle_shows_its_cost():
     assert_clean(app)
     assert int(recall().rstrip("%")) > int(standard.rstrip("%"))
     assert any("false alarms" in w.value and "age gap" in w.value for w in app.warning)
+
+
+def test_two_visitors_keep_their_own_file_and_threshold():
+    full = data.load_dataset()
+    first, second = (AppTest.from_file(APP, default_timeout=600) for _ in range(2))
+    first.session_state["uploaded_frame"] = full.head(101)
+    second.session_state["uploaded_frame"] = full.iloc[200:523]
+    for app in (first, second):
+        app.run()
+    first.toggle[0].set_value(True).run()
+    second.run()
+    rows = lambda app: next(m for m in app.metric if m.label == "Employee records").value
+    assert (rows(first), rows(second)) == ("101", "323")
+    assert first.toggle[0].value and not second.toggle[0].value
+    assert any("threshold 0.41" in c.value for c in second.caption)
+    assert any("threshold 0.15" in c.value for c in first.caption)

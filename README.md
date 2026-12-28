@@ -54,7 +54,7 @@ Python 3.10 or newer.
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python scripts\train.py      # optional: the app trains on first run
-.venv\Scripts\python -m streamlit run app.py
+.venv\Scripts\python -m streamlit run serve.py
 ```
 On macOS or Linux use `.venv/bin/python`.
 
@@ -66,6 +66,7 @@ On macOS or Linux use `.venv/bin/python`.
 
 ## Layout
 ```
+serve.py        start here: app.py with a themed loading page
 app.py          navigation
 views/          one file per page
 attrition/      data, features, training, evaluation, explanation, fairness, reports
