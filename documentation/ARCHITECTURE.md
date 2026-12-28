@@ -19,7 +19,9 @@ train.py     split -> grid search CV -> select -> threshold -> bundle (models/, 
           app.py + views/ (Streamlit)
 ```
 
-- The core package has no Streamlit dependency except `ui.py`.
+- The core package has no Streamlit dependency except `ui.py` (stylesheet, navigation, charts)
+  and `people.py` (the dot chart, drawn on a canvas in the browser). Colours and fonts are in
+  `.streamlit/config.toml`; the fonts are served from `static/`.
 - The bundle holds both feature-set variants. It is rebuilt if absent or if the
   scikit-learn or NumPy version differs, and is not committed to Git.
 - Uploaded files live in Streamlit session state only. They feed the Overview, Workforce

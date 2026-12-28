@@ -6,12 +6,8 @@ import streamlit as st
 from attrition import data, explain, train, ui
 from attrition.features import RatioFeatures
 
-ui.header("Explainable AI", "What the selected model relies on.")
-key, variant = ui.variant_picker()
-st.warning("Feature importance is not causation. A variable can matter to the model because "
-           "it is correlated with something else, and changing it in real life may change "
-           "nothing.", icon="⚠️")
-
+key, variant = ui.current_variant()
+top = st.container()
 training = ui.bundled_data()
 _, test = train.split(training)
 # Same rows including the ratio columns the model computes, so their values can be shown.
@@ -31,18 +27,26 @@ st.write(f"**Model:** {variant['selected']} · **Method:** {result.method} · "
          f"**Units:** {result.units} · computed on the {len(test)} test records.")
 
 importance = explain.global_importance(result).head(15)
-left, right = st.columns(2)
-with left:
+names = importance["variable"].tolist()
+with top:
+    ui.header("Explainable AI",
+              f"The model leans most on <em>{names[0]}</em>, then {names[1]} and {names[2]}.",
+              "That is what moves its estimates. It is not why anyone leaves.")
     figure = px.bar(importance[::-1], x="mean_abs_impact", y="variable", orientation="h",
-                    title="Global importance (mean absolute impact)",
+                    title="Global importance",
                     labels={"mean_abs_impact": f"Mean |impact| ({result.units})", "variable": ""})
-    ui.show(figure, legend=False, height=480)
-with right:
-    top = shuffled.head(15)[::-1]
-    figure = go.Figure(go.Bar(x=top["pr_auc_drop"], y=top["variable"], orientation="h",
-                              marker_color=ui.TEAL, error_x={"type": "data", "array": top["std"]}))
-    figure.update_layout(title="Permutation importance (PR-AUC drop)")
-    ui.show(figure, legend=False, height=480)
+    figure.update_traces(marker_color=ui.LAVENDER)
+    ui.show(figure, legend=False, height=500)
+st.warning("Feature importance is not causation. A variable can matter to the model because "
+           "it is correlated with something else, and changing it in real life may change "
+           "nothing.")
+ui.model_controls(switch=False)
+top15 = shuffled.head(15)[::-1]
+figure = go.Figure(go.Bar(x=top15["pr_auc_drop"], y=top15["variable"], orientation="h",
+                          marker_color=ui.MINT,
+                          error_x={"type": "data", "array": top15["std"], "color": ui.INK}))
+figure.update_layout(title="Permutation importance (PR-AUC drop)")
+ui.show(figure, legend=False, height=480)
 
 st.subheader("Summary: direction and size of each variable's impact")
 names = importance["variable"].head(10).tolist()
@@ -58,12 +62,13 @@ for position, name in enumerate(names[::-1]):
     figure.add_scatter(
         x=result.values[name], y=position + rng.uniform(-0.28, 0.28, len(test)), mode="markers",
         marker={"size": 5, "color": shade, "cmin": 0, "cmax": 1,
-                "colorscale": [[0, "#1f4f8f"], [1, "#b7d3f6"]], "showscale": position == 0,
+                "colorscale": [[0, "#8d6fc7"], [1, "#fff0c4"]], "showscale": position == 0,
                 "colorbar": {"title": "value", "tickvals": [0, 1], "ticktext": ["low", "high"]}},
         customdata=values.astype(str), hovertemplate=f"{name}=%{{customdata}}<br>%{{x:+.3f}}<extra></extra>")
 figure.update_yaxes(tickvals=list(range(len(names))), ticktext=names[::-1])
 figure.update_layout(xaxis_title=f"Impact on output ({result.units})")
-ui.show(figure, legend=False, height=520)
+with st.container(key="swarm"):
+    ui.show(figure, legend=False, height=520)
 st.caption("For text categories the shade only separates categories; hover for the value.")
 
 st.subheader("Individual explanation (test record)")

@@ -3,29 +3,46 @@ import streamlit as st
 
 from attrition import config, data, fairness, reports, ui
 
-ui.header("Fairness & Responsible AI", "Does the model behave differently between groups?")
-key, variant = ui.variant_picker()
+key, variant = ui.current_variant()
 training = ui.bundled_data()
 bundle = ui.bundle()
 y = data.target_vector(training)
+top = st.container()
 
-st.write("Every record is scored by a copy of the selected model that did not train on it "
-         "(5-fold out-of-fold), so groups are as large as the data allows.")
-attribute = st.selectbox("Group by", fairness.ATTRIBUTES)
+attribute = st.selectbox("Group by", fairness.ATTRIBUTES, index=1)
 table = fairness.audit(training, y, variant["oof_probability"], variant["threshold"], attribute)
+interval = fairness.gap_interval(table)
 
 figure = go.Figure()
-for colour, metric, low, high, label in [
-        (ui.BLUE, "true_positive_rate", "tpr_low", "tpr_high", "True positive rate"),
-        (ui.TEAL, "false_positive_rate", "fpr_low", "fpr_high", "False positive rate")]:
+for colour, shape, metric, low, high, label in [
+        (ui.APRICOT, "", "true_positive_rate", "tpr_low", "tpr_high",
+         "Leavers found (true positive rate)"),
+        (ui.ROSE, "/", "false_positive_rate", "fpr_low", "fpr_high",
+         "Stayers flagged (false positive rate)")]:
     figure.add_bar(x=table["group"], y=table[metric], name=label, marker_color=colour,
-                   error_y={"type": "data", "symmetric": False,
+                   marker_pattern_shape=shape,
+                   error_y={"type": "data", "symmetric": False, "color": ui.INK,
                             "array": table[high] - table[metric],
                             "arrayminus": table[metric] - table[low]})
 figure.update_layout(title=f"Error rates by {attribute} (95% intervals)", barmode="group",
                      bargap=0.3, yaxis_tickformat=".0%")
-ui.show(figure, height=400)
+if attribute == "Age group":  # youngest first, not alphabetical
+    figure.update_xaxes(categoryorder="array", categoryarray=["Under 30", "30-39", "40-49", "50+"])
+with top:
+    if interval:
+        finding = (f"The model finds <em>fewer leavers in {interval['low']}</em> than in "
+                   f"{interval['high']}: a gap of {interval['gap']:.0%}.")
+    else:
+        finding = "No two groups are large enough to compare fairly here."
+    ui.header("Fairness & Responsible AI", finding,
+              f"Error rates by {attribute}. Whiskers show 95% intervals. Change the grouping below.")
+    ui.show(figure, height=440)
+with st.container(key="switch"):
+    ui.mode_switch()
+ui.model_controls(switch=False)
 st.dataframe(table.round(3), hide_index=True)
+st.caption("Every record is scored by a copy of the selected model that did not train on it "
+           "(5-fold out-of-fold), so groups are as large as the data allows.")
 
 counts = ", ".join(f"{r.group}: {r.n} records, {r.leavers} leavers" for r in table.itertuples())
 st.caption(f"Sample sizes. {counts}.")
@@ -63,7 +80,7 @@ st.subheader("Bias considerations and limitations")
 st.markdown(f"""
 - Removing {', '.join(config.SENSITIVE_FEATURES)} does **not** make a model fair. Other
   variables act as proxies: total working years tracks age, for example. Compare both
-  feature sets in the sidebar.
+  feature sets above.
 - Groups with different underlying leaving rates will usually differ in error rates; no
   single threshold equalises every measure.
 - The data is fictional, so these gaps say nothing about real populations. The audit shows

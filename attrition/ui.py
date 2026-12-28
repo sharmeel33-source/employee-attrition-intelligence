@@ -8,21 +8,73 @@ import streamlit as st
 
 from . import config, data, reports, train
 
-# Validated for colour-vision deficiency on the card surface (#111a2e); fixed order.
-BLUE, TEAL, AMBER, VIOLET, RED = "#3987e5", "#199e70", "#c98500", "#9085e9", "#e66767"
-SERIES = [BLUE, TEAL, AMBER, VIOLET, RED]
-SURFACE, GRID, INK, MUTED = "#111a2e", "#26324d", "#f5f7fb", "#a9b4c9"
-SEQUENTIAL = [[0, "#14213a"], [1, "#6da7ec"]]
-DIVERGING = [[0, "#e66767"], [0.5, "#383835"], [1, "#3987e5"]]
+# "Leavers" are apricot and "stayed" is dusty rose everywhere. Stayed is also hatched or
+# hollow, so the two never depend on colour alone.
+APRICOT, ROSE, LAVENDER, MINT, BUTTER = "#ffa96b", "#c4718d", "#b79cf0", "#74c9b4", "#e9d37c"
+SERIES = [APRICOT, LAVENDER, MINT, BUTTER, ROSE]
+BACKGROUND, SURFACE, GRID, INK, MUTED = "#2a1430", "#3d2147", "#5d3b68", "#eeded7", "#d0b9c8"
+SEQUENTIAL = [[0, "#4a2a55"], [1, "#8f4a5c"]]
+DIVERGING = [[0, "#6fd0b9"], [0.5, "#3d2147"], [1, APRICOT]]
+OUTCOME = {"Stayed": ROSE, "Left": APRICOT}
 
 px.defaults.color_discrete_sequence = SERIES
 
 CSS = """
 <style>
-[data-testid="stMetric"] {background:#111a2e; border:1px solid #26324d; border-radius:12px;
-  padding:14px 16px;}
-[data-testid="stMetricValue"] {font-size:1.7rem;}
-.block-container {padding-top:2.5rem;}
+.stApp {background:radial-gradient(120% 70% at 85% -10%, #48214c 0%, #2a1430 60%) fixed;}
+header[data-testid="stHeader"] {background:transparent; height:2.5rem;}
+.block-container {padding:2.6rem 2.2rem 5rem; max-width:1180px;}
+h1, h2, h3, .finding, .brand {font-family:Fraunces, serif; font-weight:600;}
+h1 {font-family:'Nunito Sans', sans-serif !important; font-size:.82rem !important;
+  letter-spacing:.2em; text-transform:uppercase; color:#ffc49a !important; padding:0 !important;}
+h2, h3 {letter-spacing:-.005em; margin-top:1.6rem;}
+.finding {font-size:clamp(1.6rem, 3.4vw, 2.7rem); line-height:1.18; max-width:24em; margin:0;
+  color:#fbeee8; text-wrap:balance;}
+.finding em {font-style:normal; color:#ffa96b;}
+.lede {color:#d0b9c8; max-width:46em; margin:.2rem 0 0;}
+.notice {margin:0; padding:.5rem 1.1rem; border-radius:999px; background:#55372b; color:#ffe2bd;
+  font-size:.86rem; width:fit-content; max-width:100%;}
+.brand {font-size:1.35rem; color:#fbeee8; margin:0 1.2rem 0 0; white-space:nowrap;}
+.brand span {color:#ffa96b;}
+.st-key-nav {align-items:center; gap:.3rem !important; flex-wrap:wrap; padding-bottom:.4rem;}
+.st-key-nav a {border-radius:999px; padding:.42rem .85rem; transition:background .2s;}
+.st-key-nav a:hover {background:#4a2a55;}
+.st-key-nav a p {font-weight:700; font-size:.92rem;}
+.st-key-nav_on a {background:#ffa96b !important;}
+.st-key-nav_on a p, .st-key-nav_on a span {color:#2a1430 !important;}
+.st-key-controls, .st-key-switch {background:#3d2147; border-radius:2rem; padding:.9rem 1.4rem;
+  margin-top:.6rem;}
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] p
+  {color:#2a1430 !important; font-weight:700;}
+[data-testid="stPlotlyChart"], iframe {border-radius:2rem; overflow:hidden;}
+[data-testid="stMetric"] {border-left:5px solid #ffa96b; border-radius:6px; padding:.1rem 0 .1rem 1rem;}
+[data-testid="stMetricValue"] {font-family:Fraunces, serif; font-size:2.3rem;}
+[data-testid="stMetricLabel"] p {color:#d0b9c8;}
+[data-testid="stColumn"]:nth-child(even) [data-testid="stMetric"] {border-left-color:#b79cf0;}
+[data-testid="stExpander"] details {background:#3d2147; border-radius:1.4rem; border:0;}
+[data-testid="stFileUploaderDropzone"] {background:#3d2147; border:2px dashed #8a6295;}
+[data-testid="stFileChip"] > div:first-child {background:#6a4675 !important; color:#eeded7;}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {color:#d0b9c8; opacity:1;}
+[data-testid="stSpinner"] {background:#3d2147; border-radius:999px; padding:.7rem 1.2rem;}
+[data-baseweb="tab-list"] {gap:.4rem; overflow-x:auto;}
+.st-key-heatmap, .st-key-swarm {overflow-x:auto;}
+.st-key-heatmap [data-testid="stPlotlyChart"] {min-width:660px;}
+.st-key-swarm [data-testid="stPlotlyChart"] {min-width:580px;}
+.empty {background:#3d2147; border-radius:2rem; padding:2rem; text-align:center;}
+@media (min-width:900px) {
+  .st-key-result {position:sticky; top:3rem; align-self:flex-start;}
+  [data-testid="stColumn"]:has(.st-key-result) {align-self:stretch;}
+}
+@media (max-width:640px) {
+  .block-container {padding:2.6rem 1rem 4rem;}
+  .brand {width:100%;}
+  .notice {border-radius:1rem;}
+  .st-key-nav a {padding:.35rem .7rem; background:#3d2147;}
+  .st-key-nav a > span:first-child {display:none;}
+  .st-key-nav {row-gap:.6rem !important;}
+  .st-key-controls, .st-key-switch {padding:.9rem 1rem; border-radius:1.4rem;}
+}
+@media (prefers-reduced-motion:reduce) { * {transition:none !important; animation:none !important;} }
 </style>
 """
 
@@ -30,16 +82,20 @@ CSS = """
 def style(figure: go.Figure, height: int = 340, legend: bool = True) -> go.Figure:
     figure.update_layout(
         template="plotly_dark", height=height, paper_bgcolor=SURFACE, plot_bgcolor=SURFACE,
-        font={"color": INK}, colorway=SERIES, margin={"l": 10, "r": 10, "t": 48, "b": 10}, title_x=0.02,
-        showlegend=legend, barcornerradius=4,
+        font={"color": INK, "family": "Nunito Sans, sans-serif", "size": 13}, colorway=SERIES,
+        margin={"l": 18, "r": 22, "t": 62, "b": 18}, title_x=0.03,
+        title_font={"family": "Fraunces, serif", "size": 17},
+        showlegend=legend, barcornerradius=12, bargap=0.32,
+        hoverlabel={"bgcolor": "#4a2a55", "font_color": INK, "bordercolor": APRICOT},
+        modebar={"bgcolor": "rgba(0,0,0,0)", "color": MUTED, "activecolor": APRICOT},
         # Below the plot, so it can wrap without colliding with the title.
-        legend={"orientation": "h", "yanchor": "bottom", "yref": "container", "y": 0.0,
+        legend={"orientation": "h", "yanchor": "bottom", "yref": "container", "y": 0.01,
                 "x": 0, "title_text": ""},
     )
     if legend:
-        figure.update_layout(margin_b=80)
-    figure.update_xaxes(gridcolor=GRID, zerolinecolor=GRID, automargin=True)
-    figure.update_yaxes(gridcolor=GRID, zerolinecolor=GRID, automargin=True)
+        figure.update_layout(margin_b=96)
+    figure.update_xaxes(showgrid=False, zeroline=False, automargin=True, linecolor=GRID)
+    figure.update_yaxes(gridcolor=GRID, griddash="dot", zeroline=False, automargin=True)
     return figure
 
 
@@ -52,15 +108,34 @@ def rate_bar(frame: pd.DataFrame, column: str, title: str | None = None) -> go.F
     table = data.attrition_by(frame, column)
     labels = table[column].astype(str)
     figure = go.Figure(go.Bar(
-        y=labels, x=table["rate"], orientation="h", marker_color=BLUE,
+        y=labels, x=table["rate"], orientation="h", marker_color=APRICOT,
         customdata=table[["leavers", "employees"]],
         hovertemplate="%{y}: %{x:.1%} (%{customdata[0]} of %{customdata[1]})<extra></extra>",
         text=[f"{r:.0%}" for r in table["rate"]], textposition="outside", cliponaxis=False,
     ))
-    figure.update_layout(title=title or f"Attrition rate by {column}",
-                         xaxis={"tickformat": ".0%", "rangemode": "tozero"},
-                         yaxis={"type": "category", "autorange": "reversed"})
+    figure.update_layout(title=title or f"Share who left, by {column}",
+                         xaxis={"tickformat": ".0%", "rangemode": "tozero", "visible": False},
+                         yaxis={"type": "category", "autorange": "reversed", "showgrid": False})
     return figure
+
+
+def navigation_bar(pages: list, current) -> None:
+    with st.container(key="nav", horizontal=True):
+        st.html("<p class='brand'>Attrition <span>Intelligence</span></p>", width="content")
+        for index, (page, icon) in enumerate(pages):
+            on = page.url_path == current.url_path
+            with st.container(key="nav_on" if on else f"nav_{index}", width="content"):
+                st.page_link(page, label=page.title, icon=f":material/{icon}:")
+
+
+def header(title: str, finding: str, note: str = "") -> None:
+    """A small page name, then one plain-English finding in large type.
+
+    `finding` is HTML: escape anything that comes from a file before passing it in.
+    Wrap the words to highlight in <em>.
+    """
+    st.title(title)
+    st.html(f"<p class='finding'>{finding}</p>" + (f"<p class='lede'>{note}</p>" if note else ""))
 
 
 @st.cache_data(show_spinner=False)
@@ -93,26 +168,37 @@ def active_data() -> tuple[pd.DataFrame, str]:
     return bundled_data(), "Bundled IBM fictional dataset"
 
 
-def variant_picker() -> tuple[str, dict]:
-    keys = list(config.VARIANTS)
-    current = st.session_state.get("variant", config.DEFAULT_VARIANT)
-    key = st.sidebar.radio("Model feature set", keys, index=keys.index(current),
-                           format_func=config.VARIANTS.get)
-    st.session_state["variant"] = key
-    more = st.sidebar.toggle(
-        "Find more leavers", value=st.session_state.get("mode") == "more",
-        help="Lowers the threshold. Finds more leavers, but raises false alarms and widens "
-             "the age gap. See the Fairness page.")
-    st.session_state["mode"] = "more" if more else "standard"
-    if more:
-        st.sidebar.warning("More leavers found, at the cost of more false alarms and a wider age gap.")
+def _set_mode() -> None:
+    st.session_state["mode"] = "more" if st.session_state["more_toggle"] else "standard"
+
+
+def _set_variant() -> None:
+    st.session_state["variant"] = st.session_state["variant_radio"]
+
+
+def current_variant() -> tuple[str, dict]:
+    key = st.session_state.get("variant", config.DEFAULT_VARIANT)
     return key, bundle()["variants"][key]
 
 
-def header(title: str, caption: str) -> None:
-    st.title(title)
-    st.caption(caption)
-    st.caption("⚠️ Fictional IBM demonstration data. Not real employees.")
+def mode_switch() -> None:
+    """The "Find more leavers" switch. Place it next to the results it changes."""
+    st.session_state["more_toggle"] = st.session_state.get("mode") == "more"
+    st.toggle("Find more leavers", key="more_toggle", on_change=_set_mode,
+              help="Lowers the threshold. Finds more leavers, but raises false alarms and widens "
+                   "the age gap. See the Fairness page.")
+    if st.session_state.get("mode") == "more":
+        st.warning("More leavers found, at the cost of more false alarms and a wider age gap.")
+
+
+def model_controls(switch: bool = True) -> None:
+    keys = list(config.VARIANTS)
+    with st.container(key="controls"):
+        st.session_state["variant_radio"] = current_variant()[0]
+        st.radio("Model feature set", keys, key="variant_radio", horizontal=True,
+                 format_func=config.VARIANTS.get, on_change=_set_variant)
+        if switch:
+            mode_switch()
 
 
 def downloads(sections: dict[str, pd.DataFrame], stem: str, title: str) -> None:

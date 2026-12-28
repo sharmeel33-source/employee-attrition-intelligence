@@ -1,8 +1,12 @@
+import html
+
+import plotly.graph_objects as go
 import streamlit as st
 
 from attrition import config, data, reports, ui
 
-ui.header("Data Management", "Upload, validate and inspect a CSV.")
+top = st.container()
+st.subheader("Upload a CSV")
 st.info("Uploaded files are held in memory for your browser session only; this app does not "
         "write them to disk. On a hosted deployment the file is still sent to the host, so "
         "do not upload real personal data. Uploads never retrain the models.")
@@ -35,9 +39,24 @@ if candidate is not None:
     frame, source = candidate, f"Uploaded file: {upload.name}"
 else:
     frame, source = ui.active_data()
-st.subheader(source)
+outliers = data.outlier_report(frame)
+with top:
+    missing = int(data.quality_report(frame)["missing"].sum())
+    gaps = "none of them missing" if not missing else f"<em>{missing:,}</em> of them missing"
+    ui.header("Data Management",
+              f"<em>{len(frame):,} records</em> with {frame.shape[1]} columns of values, {gaps}.",
+              f"{html.escape(source)}. The chart shows values far from the usual range.")
+    shown = outliers.head(12)[::-1]
+    figure = go.Figure(go.Bar(x=shown["share"], y=shown["column"], orientation="h",
+                              marker_color=ui.LAVENDER, customdata=shown["outliers"],
+                              text=[f"{v:.0%}" for v in shown["share"]], textposition="outside",
+                              cliponaxis=False,
+                              hovertemplate="%{y}: %{customdata} rows (%{x:.1%})<extra></extra>"))
+    figure.update_layout(title="Rows outside the usual range (IQR)",
+                         xaxis={"visible": False, "rangemode": "tozero"})
+    ui.show(figure, height=420, legend=False)
 
-st.write("**Preview** (identifier column hidden)")
+st.markdown("**Preview** (identifier column hidden)")
 st.dataframe(frame.drop(columns=["EmployeeNumber"], errors="ignore").head(20), hide_index=True)
 
 result = data.validate(frame)
@@ -52,7 +71,7 @@ for message in result.warnings:
 st.write("**Column quality**")
 st.dataframe(data.quality_report(frame), hide_index=True)
 st.write("**Outliers (IQR rule)**")
-st.dataframe(data.outlier_report(frame), hide_index=True)
+st.dataframe(outliers, hide_index=True)
 
 st.subheader("Processing summary")
 dropped = [c for c in config.DROP_COLUMNS if c in frame.columns]

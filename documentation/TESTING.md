@@ -7,7 +7,8 @@ Run `python -m pytest` after installing `requirements-dev.txt`.
 |---|---|
 | Test suite in a fresh clone and new virtual environment | 57 passed, 0 failed |
 | `pip check` | no broken requirements |
-| Every page in Microsoft Edge (headless) | no exceptions, no browser errors |
+| Every page in Microsoft Edge (headless) | 1366x850 and 390x844: no exceptions or browser errors, no sideways overflow |
+| Automated check of each page: light backgrounds, text contrast under 4.5 to 1 | none found. The check reads CSS colours only (not chart canvases or the dot field); it flags slider value labels, which were checked by eye |
 | Prediction form, CSV upload, 15 downloads (CSV/Excel/PDF) in Edge | all succeeded |
 
 ## Coverage
@@ -18,5 +19,5 @@ column; SHAP additivity; fallback explanations; exports and formula injection; e
 Streamlit page. Tests train with small grids; the full search is `scripts/train.py`.
 
 ## Not tested
-Streamlit Community Cloud, macOS, Linux, mobile layouts, concurrent users, and how the PDF
+Streamlit Community Cloud, macOS, Linux, real phones, concurrent users, and how the PDF
 and Excel files look in desktop readers (they are opened programmatically only).

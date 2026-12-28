@@ -1,9 +1,43 @@
 [theme]
 base = "dark"
-primaryColor = "#3987e5"
-backgroundColor = "#0b1220"
-secondaryBackgroundColor = "#111a2e"
-textColor = "#f5f7fb"
+primaryColor = "#ffa96b"
+backgroundColor = "#2a1430"
+secondaryBackgroundColor = "#3d2147"
+textColor = "#eeded7"
+linkColor = "#ffc49a"
+codeBackgroundColor = "#4a2a55"
+codeTextColor = "#f3dcea"
+borderColor = "#6a4675"
+dataframeBorderColor = "#6a4675"
+dataframeHeaderBackgroundColor = "#4a2a55"
+dataframeHeaderTextColor = "#eeded7"
+showWidgetBorder = true
+baseRadius = "1.1rem"
+buttonRadius = "full"
+font = "'Nunito Sans', sans-serif"
+headingFont = "Fraunces, serif"
+baseFontSize = 17
+yellowBackgroundColor = "#55372b"
+yellowTextColor = "#ffdcb0"
+blueBackgroundColor = "#453061"
+blueTextColor = "#e3d6ff"
+greenBackgroundColor = "#2f4540"
+greenTextColor = "#c4efd9"
+redBackgroundColor = "#602a3c"
+redTextColor = "#ffd0d6"
+
+[[theme.fontFaces]]
+family = "Nunito Sans"
+url = "app/static/nunito-sans-400.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "Nunito Sans"
+url = "app/static/nunito-sans-700.woff2"
+weight = 700
+[[theme.fontFaces]]
+family = "Fraunces"
+url = "app/static/fraunces-600.woff2"
+weight = 600
 
 [client]
 toolbarMode = "minimal"
@@ -11,6 +45,7 @@ toolbarMode = "minimal"
 [server]
 maxUploadSize = 10
 headless = true
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false

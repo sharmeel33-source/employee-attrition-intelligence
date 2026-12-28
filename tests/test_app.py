@@ -29,30 +29,35 @@ def test_every_page_renders(name):
     assert app.title
 
 
-def test_prediction_form_produces_cautious_output():
+def estimate(app: AppTest) -> str:
+    return next(m.value for m in app.markdown if m.value.startswith("Estimated model probability"))
+
+
+def test_prediction_updates_live_with_cautious_output():
     app = open_page("prediction")
-    app.button[0].click().run()
+    before = estimate(app)
+    assert "%" in before
+    next(s for s in app.selectbox if s.label == "OverTime").set_value("Yes").run()
     assert_clean(app)
-    metric = next(m for m in app.metric if m.label == "Estimated model probability")
-    assert metric.value.endswith("%")
+    assert estimate(app) != before
     text = " ".join(m.value for m in app.markdown).lower()
     assert "will resign" not in text and "will leave" not in text
 
 
 def test_feature_set_switch_and_model_selection():
     app = open_page("ml_lab")
-    app.sidebar.radio[0].set_value("all_features").run()
-    app.selectbox[0].set_value("Random Forest").run()
+    app.radio[0].set_value("all_features").run()
+    next(s for s in app.selectbox if s.label == "Model").set_value("Random Forest").run()
     app.slider[0].set_value(0.2).run()
     assert_clean(app)
 
 
 def test_workforce_filters_and_empty_selection():
     app = open_page("workforce")
-    app.sidebar.multiselect[0].set_value(["Sales"]).run()
+    next(m for m in app.multiselect if m.label == "Department").set_value(["Sales"]).run()
     assert_clean(app)
     assert next(m for m in app.metric if m.label == "Records in view").value == "446"
-    app.sidebar.multiselect[1].set_value(["Research Scientist"]).run()
+    next(m for m in app.multiselect if m.label == "JobRole").set_value(["Research Scientist"]).run()
     assert_clean(app)
     assert any("No records" in w.value for w in app.warning)
 
@@ -88,8 +93,8 @@ def test_find_more_leavers_toggle_shows_its_cost():
     app = open_page("overview")
     recall = lambda: next(m for m in app.metric if m.label == "Test recall").value
     standard = recall()
-    assert not app.sidebar.toggle[0].value
-    app.sidebar.toggle[0].set_value(True).run()
+    assert not app.toggle[0].value
+    app.toggle[0].set_value(True).run()
     assert_clean(app)
     assert int(recall().rstrip("%")) > int(standard.rstrip("%"))
-    assert any("false alarms" in w.value and "age gap" in w.value for w in app.sidebar.warning)
+    assert any("false alarms" in w.value and "age gap" in w.value for w in app.warning)
