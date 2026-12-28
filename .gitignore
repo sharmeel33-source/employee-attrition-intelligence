@@ -7,3 +7,4 @@ reports/
 .streamlit/secrets.toml
 *.log
 data/opm/raw/
+start_local.cmd
