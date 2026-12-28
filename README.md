@@ -90,7 +90,7 @@ Python 3.10 or newer.
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python scripts\train.py      # optional: the app trains on first run
+.venv\Scripts\python scripts\train.py      # optional: rebuild the saved models
 .venv\Scripts\python -m streamlit run serve.py
 ```
 On macOS or Linux use `.venv/bin/python`.
