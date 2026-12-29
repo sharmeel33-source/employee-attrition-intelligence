@@ -1,6 +1,8 @@
 # Deployment
 
 ## Streamlit Community Cloud
+Live at https://attrition-intelligence-sharmeel.streamlit.app. The steps used:
+
 1. At https://share.streamlit.io choose **Create app**, then deploy from GitHub.
 2. Repository `sharmeel33-source/employee-attrition-intelligence`, branch `main`, main file
    `app.py`.

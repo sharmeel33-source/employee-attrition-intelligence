@@ -6,7 +6,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from . import config, data, reports, train
+from . import config, data, labels, reports, train
 
 # "Leavers" are apricot and "stayed" is dusty rose everywhere. Stayed is also hatched or
 # hollow, so the two never depend on colour alone.
@@ -22,10 +22,15 @@ px.defaults.color_discrete_sequence = SERIES
 CSS = """
 <style>
 .stApp {background:radial-gradient(120% 70% at 85% -10%, #48214c 0%, #2a1430 60%) fixed;}
-header[data-testid="stHeader"] {background:transparent; height:2.5rem;}
+header[data-testid="stHeader"] {background:transparent;}
+/* The header is see-through: only its own buttons should take clicks. */
+header[data-testid="stHeader"], header[data-testid="stHeader"] [data-testid="stToolbar"]
+  {pointer-events:none;}
+header[data-testid="stHeader"] :is(button, a, [role="button"]) {pointer-events:auto;}
 /* Streamlit fades out-of-date content while it works; keep it readable. */
 [data-stale="true"] {opacity:.85 !important;}
-.block-container {padding:2.6rem 2.2rem 5rem; max-width:1180px;}
+/* the top padding clears Streamlit's header, which is 3.75rem high */
+.block-container {padding:4.4rem 2.2rem 5rem; max-width:1180px;}
 h1, h2, h3, .finding, .brand {font-family:Fraunces, serif; font-weight:600;}
 h1 {font-family:'Nunito Sans', sans-serif !important; font-size:.82rem !important;
   letter-spacing:.2em; text-transform:uppercase; color:#ffc49a !important; padding:0 !important;}
@@ -73,11 +78,11 @@ h2, h3 {letter-spacing:-.005em; margin-top:1.6rem;}
 .st-key-swarm [data-testid="stPlotlyChart"] {min-width:580px;}
 .empty {background:#3d2147; border-radius:2rem; padding:2rem; text-align:center;}
 @media (min-width:900px) {
-  .st-key-result {position:sticky; top:3rem; align-self:flex-start;}
+  .st-key-result {position:sticky; top:4.4rem; align-self:flex-start;}
   [data-testid="stColumn"]:has(.st-key-result) {align-self:stretch;}
 }
 @media (max-width:640px) {
-  .block-container {padding:2.6rem 1rem 4rem;}
+  .block-container {padding:4.4rem 1rem 4rem;}
   .brand {width:100%;}
   .notice {border-radius:1rem;}
   .st-key-nav a {padding:.35rem .7rem; background:#3d2147;}
@@ -120,14 +125,14 @@ def show(figure: go.Figure, **kwargs) -> None:
 def rate_bar(frame: pd.DataFrame, column: str, title: str | None = None) -> go.Figure:
     """Attrition rate by category, with headcounts in the hover text."""
     table = data.attrition_by(frame, column)
-    labels = table[column].astype(str)
+    names = table[column].astype(str).map(labels.value)
     figure = go.Figure(go.Bar(
-        y=labels, x=table["rate"], orientation="h", marker_color=APRICOT,
+        y=names, x=table["rate"], orientation="h", marker_color=APRICOT,
         customdata=table[["leavers", "employees"]],
         hovertemplate="%{y}: %{x:.1%} (%{customdata[0]} of %{customdata[1]})<extra></extra>",
         text=[f"{r:.0%}" for r in table["rate"]], textposition="outside", cliponaxis=False,
     ))
-    figure.update_layout(title=title or f"Share who left, by {column}",
+    figure.update_layout(title=title or f"Share who left, by {labels.inline(column)}",
                          xaxis={"tickformat": ".0%", "rangemode": "tozero", "visible": False},
                          yaxis={"type": "category", "autorange": "reversed", "showgrid": False})
     return figure

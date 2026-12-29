@@ -37,7 +37,7 @@ def test_prediction_updates_live_with_cautious_output():
     app = open_page("prediction")
     before = estimate(app)
     assert "%" in before
-    next(s for s in app.selectbox if s.label == "OverTime").set_value("Yes").run()
+    next(s for s in app.selectbox if s.label == "Overtime").set_value("Yes").run()
     assert_clean(app)
     assert estimate(app) != before
     text = " ".join(m.value for m in app.markdown).lower()
@@ -57,7 +57,7 @@ def test_workforce_filters_and_empty_selection():
     next(m for m in app.multiselect if m.label == "Department").set_value(["Sales"]).run()
     assert_clean(app)
     assert next(m for m in app.metric if m.label == "Records in view").value == "446"
-    next(m for m in app.multiselect if m.label == "JobRole").set_value(["Research Scientist"]).run()
+    next(m for m in app.multiselect if m.label == "Job role").set_value(["Research Scientist"]).run()
     assert_clean(app)
     assert any("No records" in w.value for w in app.warning)
 
@@ -155,3 +155,24 @@ def test_rate_check_states_whether_the_baseline_is_beaten():
     assert_clean(app)
     shown = " ".join(str(e.proto) for e in app.get("html"))
     assert "beat" in shown and "baseline" in shown
+
+
+def test_the_prediction_page_opens_on_a_profile_that_exists_in_the_data():
+    app = open_page("prediction")
+    chosen = {s.label: s.value for s in app.selectbox}
+    frame = data.load_dataset()
+    assert ((frame["JobRole"] == chosen["Job role"]) & (frame["Department"] == chosen["Department"])).any()
+    assert not any("Unrealistic" in w.value for w in app.warning)
+
+
+def test_the_fairness_gap_is_given_in_percentage_points():
+    app = open_page("fairness")
+    assert any("percentage points" in m.value for m in app.markdown)
+    assert all("%" not in str(m.value) for m in app.metric)
+
+
+def test_tables_show_readable_names_not_raw_column_names():
+    for name in PAGES:
+        for shown in open_page(name).dataframe:
+            names = [str(c) for c in shown.value.columns]
+            assert not [c for c in names if "_" in c or c in ("JobRole", "OverTime", "MonthlyIncome")], (name, names)

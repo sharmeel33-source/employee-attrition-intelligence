@@ -1,7 +1,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from attrition import config, data, fairness, reports, ui
+from attrition import config, data, fairness, labels, reports, ui
 
 key, variant = ui.current_variant()
 training = ui.bundled_data()
@@ -31,7 +31,7 @@ if attribute == "Age group":  # youngest first, not alphabetical
 with top:
     if interval:
         finding = (f"The model finds <em>fewer leavers in {interval['low']}</em> than in "
-                   f"{interval['high']}: a gap of {interval['gap']:.0%}.")
+                   f"{interval['high']}: a gap of {100 * interval['gap']:.0f} percentage points.")
     else:
         finding = "No two groups are large enough to compare fairly here."
     ui.header("Fairness & Responsible AI", finding,
@@ -40,7 +40,7 @@ with top:
 with st.container(key="switch"):
     ui.mode_switch()
 ui.model_controls(switch=False)
-st.dataframe(table.round(3), hide_index=True)
+st.dataframe(labels.table(table.round(3)), hide_index=True)
 st.caption("Every record is scored by a copy of the selected model that did not train on it "
            "(5-fold out-of-fold), so groups are as large as the data allows.")
 
@@ -50,22 +50,22 @@ small = table.loc[~table["reliable"], "group"].tolist()
 if small:
     st.warning(f"Too few records to judge (under {fairness.MIN_GROUP} records or "
                f"{fairness.MIN_POSITIVES} leavers): {', '.join(small)}.")
-st.write("**Largest gaps between adequately sized groups**")
+st.write("**Largest gaps between adequately sized groups, in percentage points**")
 columns = st.columns(4)
 for column, (name, value) in zip(columns, fairness.gaps(table).items()):
-    column.metric(name.replace("_", " ").title(), "n/a" if value != value else f"{value:.0%}")
+    column.metric(labels.label(name), "n/a" if value != value else f"{100 * value:.0f} points")
 
 interval = fairness.gap_interval(table)
 if interval:
-    st.write(f"**Gap in detected leavers: {interval['gap']:.0%}** ({interval['high']} against "
-             f"{interval['low']}), 95% interval {interval['lower']:.0%} to {interval['upper']:.0%}. "
+    st.write(f"**Gap in detected leavers: {100 * interval['gap']:.0f} percentage points** "
+             f"({interval['high']} against {interval['low']}), 95% interval "
+             f"{100 * interval['lower']:.0f} to {100 * interval['upper']:.0f} points. "
              "The pair was picked for being the most different, so the true gap is probably "
              "somewhat smaller than the upper end suggests.")
 
 st.subheader("Standard threshold or find more leavers?")
 compare = fairness.mode_comparison(training, variant, y, attribute)
-st.dataframe(compare.style.format({"gap in detected leavers": "{:.0%}",
-                                   "gap in false alarms": "{:.0%}"}), hide_index=True)
+st.dataframe(fairness.in_points(compare), hide_index=True)
 st.caption("Standard is the default. That is a fairness decision, not a better score: finding "
            "more leavers is possible, but it adds false alarms and widens the age gap. One "
            "threshold is used for everyone; it is never set separately by age or any group.")

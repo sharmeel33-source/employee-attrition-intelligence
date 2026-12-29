@@ -3,7 +3,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
-from attrition import data, explain, train, ui
+from attrition import data, explain, labels, train, ui
 from attrition.features import RatioFeatures
 
 key, variant = ui.current_variant()
@@ -30,9 +30,11 @@ importance = explain.global_importance(result).head(15)
 names = importance["variable"].tolist()
 with top:
     ui.header("Explainable AI",
-              f"The model leans most on <em>{names[0]}</em>, then {names[1]} and {names[2]}.",
+              f"The model leans most on <em>{labels.inline(names[0])}</em>, then "
+              f"{labels.inline(names[1])} and {labels.inline(names[2])}.",
               "That is what moves its estimates. It is not why anyone leaves.")
-    figure = px.bar(importance[::-1], x="mean_abs_impact", y="variable", orientation="h",
+    figure = px.bar(importance[::-1].assign(variable=lambda t: t["variable"].map(labels.label)),
+                    x="mean_abs_impact", y="variable", orientation="h",
                     title="Global importance",
                     labels={"mean_abs_impact": f"Mean |impact| ({result.units})", "variable": ""})
     figure.update_traces(marker_color=ui.LAVENDER)
@@ -42,7 +44,7 @@ st.warning("Feature importance is not causation. A variable can matter to the mo
            "nothing.")
 ui.model_controls(switch=False)
 top15 = shuffled.head(15)[::-1]
-figure = go.Figure(go.Bar(x=top15["pr_auc_drop"], y=top15["variable"], orientation="h",
+figure = go.Figure(go.Bar(x=top15["pr_auc_drop"], y=top15["variable"].map(labels.label), orientation="h",
                           marker_color=ui.MINT,
                           error_x={"type": "data", "array": top15["std"], "color": ui.INK}))
 figure.update_layout(title="Permutation importance (PR-AUC drop)")
@@ -64,8 +66,9 @@ for position, name in enumerate(names[::-1]):
         marker={"size": 5, "color": shade, "cmin": 0, "cmax": 1,
                 "colorscale": [[0, "#8d6fc7"], [1, "#fff0c4"]], "showscale": position == 0,
                 "colorbar": {"title": "value", "tickvals": [0, 1], "ticktext": ["low", "high"]}},
-        customdata=values.astype(str), hovertemplate=f"{name}=%{{customdata}}<br>%{{x:+.3f}}<extra></extra>")
-figure.update_yaxes(tickvals=list(range(len(names))), ticktext=names[::-1])
+        customdata=values.map(labels.value).astype(str),
+        hovertemplate=f"{labels.label(name)}: %{{customdata}}<br>%{{x:+.3f}}<extra></extra>")
+figure.update_yaxes(tickvals=list(range(len(names))), ticktext=[labels.label(n) for n in names[::-1]])
 figure.update_layout(xaxis_title=f"Impact on output ({result.units})")
 with st.container(key="swarm"):
     ui.show(figure, legend=False, height=520)
@@ -78,5 +81,8 @@ probability = float(train.predict_probability(variant, record)[0])
 st.write(f"Estimated model probability: **{probability:.0%}**")
 effects = result.values.iloc[row]
 top = effects.reindex(effects.abs().sort_values(ascending=False).index).head(10)
-st.dataframe({"variable": top.index, "value": [str(shown.iloc[row][n]) for n in top.index],
-              f"impact ({result.units})": top.round(3).to_numpy()}, hide_index=True)
+cells = [shown.iloc[row][n] for n in top.index]
+st.dataframe({"Variable": [labels.label(n) for n in top.index],
+              "Value": [f"{v:.2f}".removesuffix(".00") if isinstance(v, float) else str(labels.value(v))
+                        for v in cells],
+              f"Impact ({result.units})": top.round(3).to_numpy()}, hide_index=True)

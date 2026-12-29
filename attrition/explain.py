@@ -62,6 +62,20 @@ def reference_profile(variant: dict) -> dict:
             for c in variant["features"]}
 
 
+def starting_profile(training: pd.DataFrame, features: list[str]) -> dict:
+    """The profile the Predict page opens with, made of values that go together.
+
+    Taking each column's typical value on its own can pair a job role with a department it
+    never appears in. So: the most common job role, department and level combination, and
+    the typical values of the people who have it.
+    """
+    together = ["JobRole", "Department", "JobLevel"]
+    common = training.groupby(together).size().idxmax()
+    same = training[(training[together] == pd.Series(common, index=together)).all(axis=1)]
+    profile = reference_profile({"background": same, "features": features})
+    return {**profile, **{c: v for c, v in zip(together, common) if c in features}}
+
+
 def fallback_explain(variant: dict, frame: pd.DataFrame, model: str | None = None) -> Explanation:
     """Without SHAP: how much the probability changes when one value is made typical.
 

@@ -2,7 +2,7 @@ import html
 
 import streamlit as st
 
-from attrition import config, data, fairness, people, reports, ui
+from attrition import config, data, fairness, labels, people, reports, ui
 
 frame, source = ui.active_data()
 has_target = config.TARGET in frame.columns
@@ -55,9 +55,9 @@ st.caption(f"Held-out test set of {variant['n_test']} records at threshold "
            f"{variant['threshold']:.2f}: {test['tp']} leavers found, {test['fn']} missed, "
            f"{test['fp']} people flagged who stayed.")
 y_all = data.target_vector(ui.bundled_data())
-st.markdown("**The two thresholds** (age gap measured over all records)")
-st.dataframe(fairness.mode_comparison(ui.bundled_data(), variant, y_all, "Age group").style.format(
-    {"gap in detected leavers": "{:.0%}", "gap in false alarms": "{:.0%}"}), hide_index=True)
+st.markdown("**The two thresholds** (age gap measured over all records, in percentage points)")
+st.dataframe(fairness.in_points(
+    fairness.mode_comparison(ui.bundled_data(), variant, y_all, "Age group")), hide_index=True)
 st.caption("Standard is the default because it causes fewer false alarms and a smaller age gap, "
            "not because it scores better: it misses more leavers.")
 

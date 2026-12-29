@@ -1,5 +1,7 @@
 # Employee Attrition Intelligence System
 
+**Live app:** https://attrition-intelligence-sharmeel.streamlit.app
+
 Two separate things, never mixed:
 
 | | **REAL: federal quit rates** | **FICTIONAL: the IBM example** |

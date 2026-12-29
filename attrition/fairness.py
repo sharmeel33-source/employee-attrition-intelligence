@@ -5,6 +5,8 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import brier_score_loss, roc_auc_score
 
+from . import labels
+
 MIN_GROUP = 50      # smallest group size reported as reliable
 MIN_POSITIVES = 10  # smallest number of leavers for rates that depend on them
 
@@ -106,6 +108,14 @@ def mode_comparison(frame: pd.DataFrame, variant: dict, y_true, attribute: str) 
                      "gap in detected leavers": round(found["true_positive_rate"], 3),
                      "gap in false alarms": round(found["false_positive_rate"], 3)})
     return pd.DataFrame(rows)
+
+
+def in_points(compare: pd.DataFrame) -> pd.DataFrame:
+    """The threshold comparison for the screen: gaps in percentage points, readable names."""
+    gap_columns = [c for c in compare.columns if c.startswith("gap in ")]
+    shown = compare.assign(**{c: [f"{100 * v:.0f}" if v == v else "n/a" for v in compare[c]]
+                              for c in gap_columns})
+    return labels.table(shown)
 
 
 def full_audit(frame: pd.DataFrame, variant: dict, y_true) -> pd.DataFrame:

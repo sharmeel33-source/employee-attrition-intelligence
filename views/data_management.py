@@ -3,7 +3,7 @@ import html
 import plotly.graph_objects as go
 import streamlit as st
 
-from attrition import config, data, reports, ui
+from attrition import config, data, labels, reports, ui
 
 top = st.container()
 st.subheader("Upload a CSV")
@@ -47,7 +47,7 @@ with top:
               f"<em>{len(frame):,} records</em> with {frame.shape[1]} columns of values, {gaps}.",
               f"{html.escape(source)}. The chart shows values far from the usual range.")
     shown = outliers.head(12)[::-1]
-    figure = go.Figure(go.Bar(x=shown["share"], y=shown["column"], orientation="h",
+    figure = go.Figure(go.Bar(x=shown["share"], y=shown["column"].map(labels.label), orientation="h",
                               marker_color=ui.LAVENDER, customdata=shown["outliers"],
                               text=[f"{v:.0%}" for v in shown["share"]], textposition="outside",
                               cliponaxis=False,
@@ -57,7 +57,8 @@ with top:
     ui.show(figure, height=420, legend=False)
 
 st.markdown("**Preview** (identifier column hidden)")
-st.dataframe(frame.drop(columns=["EmployeeNumber"], errors="ignore").head(20), hide_index=True)
+st.dataframe(labels.table(frame.drop(columns=["EmployeeNumber"], errors="ignore").head(20)),
+             hide_index=True)
 
 result = data.validate(frame)
 st.write("**Validation findings**")
@@ -69,15 +70,15 @@ for message in result.warnings:
     st.warning(message)
 
 st.write("**Column quality**")
-st.dataframe(data.quality_report(frame), hide_index=True)
+st.dataframe(labels.table(data.quality_report(frame)), hide_index=True)
 st.write("**Outliers (IQR rule)**")
-st.dataframe(outliers, hide_index=True)
+st.dataframe(labels.table(outliers), hide_index=True)
 
 st.subheader("Processing summary")
 dropped = [c for c in config.DROP_COLUMNS if c in frame.columns]
 st.markdown(f"""
 - Rows: {len(frame):,} · columns: {frame.shape[1]}
-- Not used for modelling: {', '.join(dropped) or 'none'} (identifier or constant)
+- Not used for modelling: {', '.join(map(labels.label, dropped)) or 'none'} (identifier or constant)
 - Inside the model pipeline, fitted on training data only: median / most-frequent
   imputation, three ratio features, standard scaling and one-hot encoding
 """)

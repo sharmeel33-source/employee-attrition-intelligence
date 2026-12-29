@@ -4,9 +4,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from attrition import config, data, explain, train, ui
+from attrition import config, data, explain, labels, train, ui
 
-LABELS = {
+INPUT_LABELS = {
     "Education": "Education (1 below college ... 5 doctor)",
     "JobSatisfaction": "Job satisfaction (1-4)",
     "EnvironmentSatisfaction": "Environment satisfaction (1-4)",
@@ -63,7 +63,7 @@ def gauge(probability: float, threshold: float) -> str:
 training = ui.bundled_data()
 key, variant = ui.current_variant()
 features = variant["features"]
-typical = explain.reference_profile(variant)
+typical = explain.starting_profile(training, features)
 top = st.container()
 
 left, right = st.columns([5, 6], gap="large")
@@ -83,11 +83,13 @@ with left:
                 with (st.container() if name in wide else columns[position % 2]):
                     if name in config.CATEGORIES:
                         options = config.CATEGORIES[name]
-                        values[name] = st.selectbox(name, options,
-                                                    index=options.index(typical[name]))
+                        values[name] = st.selectbox(labels.label(name), options,
+                                                    index=options.index(typical[name]),
+                                                    format_func=labels.value)
                     else:
                         low, high = int(training[name].min()), int(training[name].max())
-                        values[name] = st.number_input(LABELS.get(name, name), low, high,
+                        values[name] = st.number_input(INPUT_LABELS.get(name, labels.label(name)),
+                                                       low, high,
                                                        int(round(typical[name])))
 
 profile = pd.DataFrame([{name: values[name] for name in features}])
@@ -103,7 +105,7 @@ with top:
     ui.header("Attrition Prediction",
               f"This made-up profile scores <em>{probability:.0%}</em>, "
               f"{'above' if above else 'below'} the line at {threshold:.0%}. "
-              f"{pushes} pushes it up the most.",
+              f"{labels.label(pushes)} pushes it up the most.",
               "Change anything on the left and the result follows.")
     st.info("This estimates a pattern learned from fictional data. It cannot tell whether any "
             "person will leave, and must not be used to make decisions about individuals.")
@@ -118,10 +120,12 @@ with right:
             ui.mode_switch()
         for name, count in data.consistency_checks(profile).items():
             if count:
-                st.warning(f"Unrealistic combination: {name}. The estimate is unreliable.")
+                readable = " ".join(labels.inline(word) if word in labels.LABELS else word
+                                    for word in name.split())
+                st.warning(f"Unrealistic combination: {readable}. The estimate is unreliable.")
         up = largest.values > 0
         figure = go.Figure(go.Bar(
-            x=largest.values, y=largest.index, orientation="h",
+            x=largest.values, y=[labels.label(n) for n in largest.index], orientation="h",
             marker_color=[ui.APRICOT if v else ui.ROSE for v in up],
             marker_pattern_shape=["" if v else "/" for v in up],
             text=["up" if v else "down" for v in up], textposition="outside", cliponaxis=False,
