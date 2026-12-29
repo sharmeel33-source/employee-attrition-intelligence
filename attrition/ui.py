@@ -53,6 +53,8 @@ h2, h3 {letter-spacing:-.005em; margin-top:1.6rem;}
 [data-tag], [data-tag] * {color:#2a1430 !important; fill:#2a1430 !important;}
 .notice.real {background:#2f4540; color:#d5f4e4;}
 .st-key-ratechart {overflow-x:auto;}
+/* Streamlit pulls a link's box in by a few pixels, so its neighbour covered the bottom edge. */
+.st-key-nav [data-testid="stElementContainer"]:has([data-testid="stPageLink"]) {margin:0 !important;}
 .st-key-nav a {border-radius:999px; padding:.42rem .85rem; transition:background .2s;}
 .st-key-nav a:hover {background:#4a2a55;}
 .st-key-nav a p {font-weight:700; font-size:.92rem;}

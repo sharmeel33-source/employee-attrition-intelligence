@@ -3,6 +3,9 @@
 ## Streamlit Community Cloud
 Live at https://attrition-intelligence-sharmeel.streamlit.app. The steps used:
 
+After a push, the hosted app can keep the old Python modules in memory and show errors. Restart it
+with **Reboot app** in the Community Cloud dashboard; a change to `requirements.txt` also restarts it.
+
 1. At https://share.streamlit.io choose **Create app**, then deploy from GitHub.
 2. Repository `sharmeel33-source/employee-attrition-intelligence`, branch `main`, main file
    `app.py`.
